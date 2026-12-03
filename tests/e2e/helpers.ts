@@ -13,8 +13,12 @@ export async function addToCart(page: Page, nome: string) {
   const drawer = page.getByRole("dialog", { name: /Sua sacola/ });
   if ((page.viewportSize()?.width ?? 0) >= 1024) {
     await expect(drawer).toBeVisible();
-    await page.keyboard.press("Escape");
-    await expect(drawer).toBeHidden();
+    // O Esc só fecha depois que a gaveta registra o listener (useEffect); sob carga,
+    // o primeiro Esc podia chegar antes e o teste falhava de vez em quando
+    await expect(async () => {
+      await page.keyboard.press("Escape");
+      await expect(drawer).toBeHidden({ timeout: 1_000 });
+    }).toPass({ timeout: 10_000 });
   }
 }
 
