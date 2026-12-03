@@ -71,3 +71,23 @@ test("SEO: robots, sitemap e dados estruturados do produto", async ({ page, requ
   // O banco de testes tem preços: a oferta entra com o valor em reais
   expect(jsonLd[0].offers).toMatchObject({ priceCurrency: "BRL", price: "5.50" });
 });
+
+test("respostas trazem os cabeçalhos de segurança e escondem o X-Powered-By", async ({ request }) => {
+  const response = await request.get("/");
+  const h = response.headers();
+  expect(h["strict-transport-security"]).toContain("max-age=31536000");
+  expect(h["x-content-type-options"]).toBe("nosniff");
+  expect(h["x-frame-options"]).toBe("DENY");
+  expect(h["referrer-policy"]).toBe("strict-origin-when-cross-origin");
+  expect(h["permissions-policy"]).toContain("camera=()");
+  expect(h["x-powered-by"]).toBeUndefined();
+});
+
+test("/admin sem sessão redireciona para /entrar no host público", async ({ request }) => {
+  const response = await request.get("/admin", {
+    headers: { "x-forwarded-host": "www.mimosdathaty.com.br", "x-forwarded-proto": "https" },
+    maxRedirects: 0,
+  });
+  expect(response.status()).toBe(307);
+  expect(response.headers()["location"]).toBe("https://www.mimosdathaty.com.br/entrar?voltar=%2Fadmin");
+});
