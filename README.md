@@ -27,7 +27,7 @@ npm run test:unit                 # só os testes unitários
 
 ## Implantação no EC2
 
-Pensado para um único servidor: SQLite no disco da instância, fotos no S3 e backup contínuo do banco no S3 com o Litestream. Os arquivos de configuração estão em `deploy/` (troque `SEU-BUCKET`, a região e o domínio).
+Pensado para um único servidor: SQLite no disco da instância, fotos no S3 e backup contínuo do banco no S3 com o Litestream. Os arquivos de configuração estão em `deploy/` (troque `SEU-BUCKET` e a região; o `nginx.conf` já usa o domínio da loja).
 
 ### 1. AWS
 
@@ -55,10 +55,11 @@ npm run admin:criar -- tati@email.com "Tati"
 sudo cp deploy/mimos.service /etc/systemd/system/
 sudo systemctl enable --now mimos
 
-sudo cp deploy/nginx.conf /etc/nginx/sites-available/mimos
+# HTTPS (o cookie de sessão exige): um certificado para os dois nomes, antes de ativar o site
+sudo certbot certonly --nginx -d mimosdathaty.com.br -d www.mimosdathaty.com.br
+sudo cp deploy/nginx.conf /etc/nginx/sites-available/mimos   # sem www e HTTP: 301 para https://www
 sudo ln -s /etc/nginx/sites-available/mimos /etc/nginx/sites-enabled/
 sudo nginx -t && sudo systemctl reload nginx
-sudo certbot --nginx -d seudominio.com.br -d www.seudominio.com.br   # HTTPS (o cookie de sessão exige)
 ```
 
 Para conferir o S3 (credencial, permissão de gravar, leitura pública e CORS), rode `npm run s3:testar` em `/srv/mimos`: ele envia uma imagem de teste, apaga em seguida e diz o que falta em cada etapa.

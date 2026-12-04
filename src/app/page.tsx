@@ -11,6 +11,7 @@ import { Footer } from "@/components/layout/Footer";
 import { Header } from "@/components/layout/Header";
 import { ProductGrid } from "@/components/product/ProductGrid";
 import { helpLinks, steps, store } from "@/data/mock";
+import { productsHref } from "@/lib/storefront";
 import { listarCategorias, produtosEmDestaque } from "@/server/catalog";
 import { recentInstagramPosts } from "@/server/instagram";
 import { activeSeasonalCollections, getHeroImage } from "@/server/settings";
@@ -29,7 +30,7 @@ export default async function Home() {
       <Header categories={categories} />
 
       <main>
-        <Hero image={hero.src} alt={hero.alt} />
+        <Hero image={hero.src} alt={hero.alt} productsHref={productsHref(featuredProducts.length > 0)} />
         <Benefits parcelas={store.parcelas} />
 
         <section aria-labelledby="categorias-title" className="container-page pt-section-sm pb-6 md:pt-section">
@@ -41,19 +42,21 @@ export default async function Home() {
           <CategoryList categories={categories} />
         </section>
 
-        <section
-          id="mais-vendidos"
-          aria-labelledby="mais-vendidos-title"
-          className="container-page scroll-mt-4 py-section-sm md:py-section"
-        >
-          <SectionHeading
-            id="mais-vendidos-title"
-            kicker="os queridinhos"
-            title="Mais vendidos"
-            link={{ label: "Ver tudo", href: "/busca?q=" }}
-          />
-          <ProductGrid products={featuredProducts} />
-        </section>
+        {featuredProducts.length > 0 && (
+          <section
+            id="mais-vendidos"
+            aria-labelledby="mais-vendidos-title"
+            className="container-page scroll-mt-4 py-section-sm md:py-section"
+          >
+            <SectionHeading
+              id="mais-vendidos-title"
+              kicker="os queridinhos"
+              title="Mais vendidos"
+              link={{ label: "Ver tudo", href: "/busca?q=" }}
+            />
+            <ProductGrid products={featuredProducts} />
+          </section>
+        )}
 
         <StepsSection steps={steps} />
         {colecoes.map((colecao, i) => (

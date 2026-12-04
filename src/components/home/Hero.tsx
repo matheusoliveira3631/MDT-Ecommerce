@@ -3,7 +3,16 @@ import { buttonClasses } from "@/components/ui/Button";
 import { CheckIcon, ImageIcon } from "@/components/ui/icons";
 import { Photo } from "@/components/ui/Photo";
 
-export function Hero({ image, alt = "Mesa de festa com os produtos personalizados" }: { image?: string; alt?: string }) {
+export function Hero({
+  image,
+  alt = "Mesa de festa com os produtos personalizados",
+  productsHref = "#mais-vendidos",
+}: {
+  image?: string;
+  alt?: string;
+  /** Destino de "Ver produtos": a seção da página ou /categorias com a vitrine vazia. */
+  productsHref?: string;
+}) {
   return (
     <section aria-labelledby="hero-title" className="bg-linear-to-br from-rose-50 via-cream to-lilac-50">
       <div className="container-page grid items-center gap-10 py-section-sm md:py-section lg:grid-cols-2 lg:gap-14">
@@ -20,7 +29,7 @@ export function Hero({ image, alt = "Mesa de festa com os produtos personalizado
             Você aprova a arte antes de produzirmos.
           </p>
           <div className="mt-1.5 flex flex-wrap gap-3">
-            <Link href="#mais-vendidos" className={buttonClasses({ size: "lg" })}>
+            <Link href={productsHref} className={buttonClasses({ size: "lg" })}>
               Ver produtos
             </Link>
             <Link href="#como-funciona" className={buttonClasses({ variant: "secondary", size: "lg" })}>
