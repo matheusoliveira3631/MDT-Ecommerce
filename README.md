@@ -67,7 +67,7 @@ Para conferir o S3 (credencial, permissão de gravar, leitura pública e CORS), 
 
 ### 3. Backup do banco (Litestream)
 
-Instale o Litestream 0.5 ou mais novo (pacote `.deb` em https://litestream.io/install/). Depois copie `deploy/litestream.yml` para `/etc/litestream.yml` e `deploy/litestream.service` para `/etc/systemd/system/`, e rode `sudo systemctl daemon-reload && sudo systemctl enable --now litestream`. O histórico no S3 é de 30 dias.
+Instale o Litestream 0.5.10 ou mais novo (pacote `.deb` em https://litestream.io/install/). Depois copie `deploy/litestream.yml` para `/etc/litestream.yml` e `deploy/litestream.service` para `/etc/systemd/system/`, e rode `sudo systemctl daemon-reload && sudo systemctl enable --now litestream`. O histórico no S3 é de 30 dias.
 
 Para conferir o backup, restaure num arquivo separado (o banco em uso não é tocado) e apague depois:
 
