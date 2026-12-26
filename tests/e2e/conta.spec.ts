@@ -111,9 +111,10 @@ test("limites: recuperação por e-mail e login por conta", async ({ page }) => 
   for (let i = 0; i < 6; i++) {
     await page.getByLabel("E-mail").fill(email);
     await page.getByLabel("Senha").fill("senha-errada-1");
-    const resposta = page.waitForResponse((r) => r.request().method() === "POST");
     await page.getByRole("button", { name: "Entrar" }).click();
-    await resposta;
+    // O React limpa a senha quando a resposta entra na tela. Sem esperar por isso, a mensagem da
+    // tentativa anterior ainda visível liberava a próxima, e a limpeza apagava a senha recém-digitada
+    await expect(page.getByLabel("Senha")).toHaveValue("");
     await expect(page.getByText(i < 5 ? "E-mail ou senha incorretos." : /Muitas tentativas/)).toBeVisible();
   }
 });
