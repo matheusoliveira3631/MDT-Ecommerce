@@ -15,12 +15,12 @@ const TONES = {
   mint: "bg-mint-100 text-mint-ink",
 };
 
-export function Benefits({ parcelas }: { parcelas: string }) {
+export function Benefits() {
   const items: Benefit[] = [
     { icon: <PencilIcon />, title: "Seu tema, seu nome", text: "Personalização em cada peça", tone: TONES.rose },
     { icon: <ChatIcon />, title: "Arte para aprovação", text: "Enviada pelo WhatsApp", tone: TONES.lilac },
     { icon: <TruckIcon />, title: "Envio para todo o Brasil", text: "Embalagem protegida", tone: TONES.mint },
-    { icon: <CardIcon />, title: "Pix ou cartão", text: `Em até ${parcelas}x sem juros`, tone: TONES.rose },
+    { icon: <CardIcon />, title: "Pix, cartão ou boleto", text: "Você escolhe no fechamento", tone: TONES.rose },
   ];
 
   return (

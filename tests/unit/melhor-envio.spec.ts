@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { quoteMelhorEnvio, ShippingUnavailableError, type ShippingPackage } from "../../src/server/melhor-envio";
+import { quoteMelhorEnvio, SERVICOS_PADRAO, ShippingUnavailableError, type ShippingPackage } from "../../src/server/melhor-envio";
 
 const pacote: ShippingPackage = { id: "caixa-milk", largura: 11, altura: 2, comprimento: 16, pesoGramas: 200, valorCentavos: 550, quantidade: 20 };
 
@@ -40,6 +40,12 @@ test("sandbox e filtro de serviços", async () => {
   await quoteMelhorEnvio({ token: "tk", contato: "c", ambiente: "sandbox", servicos: "1,2", fetch: fn }, "13732000", "01001000", [pacote]);
   expect(calls[0].url).toBe("https://sandbox.melhorenvio.com.br/api/v2/me/shipment/calculate");
   expect(JSON.parse(String(calls[0].init.body)).services).toBe("1,2");
+});
+
+test("por padrão, só Correios PAC e SEDEX e Jadlog", async () => {
+  const { fn, calls } = fakeFetch(200, []);
+  await quoteMelhorEnvio({ token: "tk", contato: "c", servicos: SERVICOS_PADRAO, fetch: fn }, "13732000", "01001000", [pacote]);
+  expect(JSON.parse(String(calls[0].init.body)).services).toBe("1,2,3,4");
 });
 
 test("CEP inválido vira lista vazia; falha da API vira erro de indisponibilidade", async () => {

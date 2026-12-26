@@ -2,7 +2,7 @@ import "server-only";
 import { and, eq, inArray } from "drizzle-orm";
 import { db } from "./db";
 import { produtos } from "./db/schema";
-import { quoteMelhorEnvio, ShippingUnavailableError, type ShippingPackage } from "./melhor-envio";
+import { quoteMelhorEnvio, SERVICOS_PADRAO, ShippingUnavailableError, type ShippingPackage } from "./melhor-envio";
 import { pickupAvailable, pickupQuote } from "./pickup";
 
 /*
@@ -112,7 +112,7 @@ async function carrierQuotes(destino: string, itens: ShippingItem[]): Promise<Sh
     {
       token,
       ambiente: process.env.MELHOR_ENVIO_AMBIENTE,
-      servicos: process.env.MELHOR_ENVIO_SERVICOS,
+      servicos: process.env.MELHOR_ENVIO_SERVICOS?.trim() || SERVICOS_PADRAO,
       contato: process.env.MELHOR_ENVIO_CONTATO || "contato@mimosdathaty.com.br",
     },
     CEP_ORIGEM,

@@ -2,9 +2,11 @@ import type { StoreConfig } from "@/lib/types";
 
 /*
  * Conteúdo das páginas de ajuda e legais (no lugar de um CMS).
- * Só está escrito o que o fluxo da loja já define; regras que a loja ainda
- * precisa decidir ficam entre colchetes. As páginas legais precisam de revisão jurídica.
+ * As políticas de troca, privacidade e termos seguem o padrão do nicho e pedem revisão jurídica.
+ * Mudou o que a loja coleta ou com quem compartilha? Atualize a privacidade e LEGAL_ATUALIZADO_EM.
  */
+
+const LEGAL_ATUALIZADO_EM = "25 de dezembro de 2026";
 
 export interface ContentSection {
   titulo: string;
@@ -32,13 +34,14 @@ export function helpPages(store: StoreConfig): ContentPage[] {
           titulo: "Quando o prazo começa",
           paragrafos: [
             "Depois do pagamento, enviamos a arte pelo WhatsApp para você aprovar. O prazo de produção começa a contar a partir da aprovação, não da data da compra.",
-            `O prazo de cada produto aparece na página dele. Em geral, a produção leva ${store.prazoProducaoPadrao} dias úteis.`,
+            "O prazo de cada produto aparece na página dele, em dias úteis. Se o produto ainda não mostra o prazo, combinamos pelo WhatsApp antes de começar.",
           ],
         },
         {
           titulo: "Ajustes na arte",
           paragrafos: [
-            "Ajustes de texto e cor estão incluídos. [Quantidade de rodadas de ajuste incluídas e o que acontece depois disso.]",
+            "Você tem até 3 rodadas de ajuste na arte sem custo. Para aproveitar bem cada rodada, mande todos os ajustes de uma vez.",
+            "Precisou de mais do que isso? Fale com a gente pelo WhatsApp e combinamos antes de continuar.",
           ],
         },
         {
@@ -79,19 +82,31 @@ export function helpPages(store: StoreConfig): ContentPage[] {
       resumo: "Como funcionam trocas, cancelamentos e devoluções de produtos personalizados.",
       secoes: [
         {
-          titulo: "Antes da aprovação da arte",
-          paragrafos: ["[Regra de cancelamento antes da aprovação da arte e prazo de estorno.]"],
-        },
-        {
-          titulo: "Depois da aprovação",
+          titulo: "Desistência antes da aprovação da arte",
           paragrafos: [
-            "[Regra para pedidos já aprovados e em produção. Explique como se aplica o direito de arrependimento (CDC, art. 49) a produtos personalizados. Revisar com advogado.]",
+            "Você pode desistir da compra em até 7 dias, sem precisar explicar o motivo, como prevê o art. 49 do Código de Defesa do Consumidor, desde que ainda não tenha aprovado a arte. Devolvemos tudo o que você pagou, inclusive o frete.",
+            `Para cancelar, mande o número do pedido pelo WhatsApp ${store.whatsapp.exibicao} ou pelo e-mail ${store.email}. Respondemos confirmando que recebemos o pedido de cancelamento.`,
           ],
         },
         {
-          titulo: "Defeito ou dano no transporte",
+          titulo: "Depois da aprovação da arte",
           paragrafos: [
-            `Se o pedido chegar com defeito ou danificado, fale com a gente pelo WhatsApp ${store.whatsapp.exibicao} com fotos da embalagem e das peças. [Prazo para avisar e como a reposição é feita.]`,
+            "Cada peça é feita sob medida, com o nome, o tema e as cores que você escolheu, e não pode ser vendida para outra pessoa. Por isso, depois que você aprova a arte, não fazemos cancelamento nem troca por desistência, só por defeito ou erro nosso.",
+            "Confira com calma nomes, datas, idade e cores antes de aprovar: a peça sai exatamente como está na arte aprovada. Pequenas diferenças de tom entre a tela e o papel impresso são normais e não contam como defeito.",
+          ],
+        },
+        {
+          titulo: "Defeito, erro nosso ou dano no transporte",
+          paragrafos: [
+            `Confira o pedido assim que ele chegar. Se vier com defeito, danificado, faltando peças ou diferente da arte aprovada, avise em até 7 dias depois do recebimento pelo WhatsApp ${store.whatsapp.exibicao}, com o número do pedido e fotos das peças e da embalagem. Avisar logo ajuda a resolver a tempo da sua festa, mas não tira os prazos de garantia que a lei dá (art. 26 do Código de Defesa do Consumidor).`,
+            "Confirmado o problema, você escolhe entre receber as peças refeitas, sem custo e com o frete por nossa conta, ou o dinheiro de volta. Se precisarmos das peças de volta, o frete da devolução também é nosso.",
+          ],
+        },
+        {
+          titulo: "Como o estorno é feito",
+          paragrafos: [
+            "O valor volta pela mesma forma de pagamento. No Pix e no boleto, devolvemos em até 5 dias úteis depois de confirmar o cancelamento; no boleto, pedimos os dados de uma conta no nome de quem comprou.",
+            "No cartão de crédito, pedimos o estorno à operadora no mesmo prazo. Ele costuma aparecer em uma das duas faturas seguintes, conforme a data de fechamento do seu cartão.",
           ],
         },
       ],
@@ -117,7 +132,7 @@ export function helpPages(store: StoreConfig): ContentPage[] {
         },
         {
           pergunta: "Quais são as formas de pagamento?",
-          resposta: `Pix com ${store.descontoPix}% de desconto, cartão de crédito em até ${store.parcelas}x e boleto.`,
+          resposta: "Pix, cartão de crédito e boleto. O preço no Pix aparece na página de cada produto.",
         },
         {
           pergunta: "Vocês enviam para todo o Brasil?",
@@ -137,36 +152,69 @@ export function legalPages(store: StoreConfig): ContentPage[] {
     {
       slug: "privacidade",
       titulo: "Política de privacidade",
-      resumo: `Como a ${store.nome} coleta, usa e protege os seus dados, de acordo com a LGPD.`,
-      atualizadoEm: "[data da última atualização]",
+      resumo: `Como a ${store.nome} coleta, usa e protege os seus dados, de acordo com a Lei Geral de Proteção de Dados (LGPD, Lei 13.709/2018).`,
+      atualizadoEm: LEGAL_ATUALIZADO_EM,
       secoes: [
         {
-          titulo: "Dados que coletamos",
+          titulo: "Quem é responsável pelos seus dados",
           paragrafos: [
-            "Para entregar o pedido, coletamos nome, e-mail, CPF, WhatsApp e endereço. Para produzir a arte, guardamos a personalização e as imagens de referência que você enviar.",
+            `A ${store.nome}, CNPJ ${store.cnpj}, é a controladora dos dados pessoais tratados neste site. Para qualquer assunto sobre privacidade, escreva para ${store.email}.`,
           ],
         },
         {
-          titulo: "Para que usamos",
+          titulo: "Dados que coletamos",
           paragrafos: [
-            "Usamos os dados para processar o pagamento, enviar a arte para aprovação, emitir nota fiscal e entregar o pedido. [Outras finalidades, como newsletter e análise de navegação, e a base legal de cada uma.]",
+            "Para fechar e entregar o pedido: nome, e-mail, CPF, WhatsApp e endereço.",
+            "Para produzir a arte: a personalização que você informa (tema, nome, idade ou ocasião, cores e observações) e as imagens de referência que você enviar. Se a arte levar o nome ou a idade de uma criança, usamos esses dados só para produzir a peça; quem informa deve ser o responsável por ela ou ter a autorização dele.",
+            "Para a segurança do site: o endereço IP, usado por um tempo curto para limitar tentativas em excesso, como pedidos ou envios de imagem repetidos.",
+          ],
+        },
+        {
+          titulo: "Para que usamos e com qual base legal",
+          paragrafos: [
+            "Execução do contrato (art. 7º, V, da LGPD): processar o pagamento, enviar a arte para aprovação, produzir, entregar, dar suporte e fazer trocas e estornos.",
+            "Obrigação legal (art. 7º, II): emitir nota fiscal e guardar os registros que a legislação exige.",
+            "Legítimo interesse (art. 7º, IX): evitar fraudes e manter o site seguro.",
+            "Não vendemos os seus dados e não os usamos para enviar propaganda.",
           ],
         },
         {
           titulo: "Com quem compartilhamos",
-          paragrafos: ["[Gateway de pagamento, transportadoras e serviços de armazenamento, com o motivo de cada um.]"],
+          paragrafos: [
+            "Só com quem participa do pedido, e só o necessário: a processadora de pagamentos, para cobrar e estornar; o Melhor Envio, os Correios e as transportadoras, para calcular o frete e entregar; o Gmail, do Google, por onde trocamos e-mails com você sobre o pedido (nome, número, itens, valores e rastreio); e o WhatsApp, por onde enviamos a arte e falamos com você.",
+            "O site, o banco de dados e as imagens ficam em servidores da Amazon Web Services (AWS) na Suécia, então os seus dados são armazenados fora do Brasil. Também podemos compartilhar dados com autoridades, quando a lei obrigar.",
+          ],
+        },
+        {
+          titulo: "Por quanto tempo guardamos",
+          paragrafos: [
+            "Guardamos os dados do pedido enquanto forem necessários para atender você e pelos prazos que a legislação fiscal e de defesa do consumidor exige. Depois disso, eles são excluídos ou anonimizados.",
+            "Você pode pedir a exclusão das imagens de referência a qualquer momento depois da entrega.",
+          ],
+        },
+        {
+          titulo: "Como protegemos",
+          paragrafos: [
+            "A conexão com o site é criptografada (HTTPS), as imagens de referência ficam em área privada, abertas só por links temporários, e o acesso aos pedidos é restrito a quem cuida deles na loja.",
+          ],
         },
         {
           titulo: "Seus direitos",
           paragrafos: [
-            `Você pode pedir acesso, correção ou exclusão dos seus dados pelo e-mail ${store.email}. [Nome e contato do encarregado de dados (DPO).]`,
+            "Você pode pedir a confirmação de que tratamos os seus dados, o acesso, a correção, a portabilidade, a anonimização ou a exclusão deles, saber com quem compartilhamos e se opor a um uso (art. 18 da LGPD). Alguns dados precisam ser mantidos quando a lei obriga, como os da nota fiscal.",
+            `Faça o pedido pelo e-mail ${store.email}. Podemos confirmar a sua identidade antes de responder. Se não ficar satisfeita ou satisfeito com a resposta, você pode reclamar à Autoridade Nacional de Proteção de Dados (ANPD).`,
           ],
         },
         {
           titulo: "Cookies e armazenamento no navegador",
           paragrafos: [
-            "A sacola fica salva no seu navegador para você não perder os itens. [Cookies de terceiros e de análise, se houver.]",
+            "Não usamos cookies de análise nem de publicidade. O único cookie é o de sessão, criado quando você entra na sua conta e necessário para manter o acesso.",
+            "A sacola, o cupom e os favoritos ficam salvos no seu navegador, e os dados do checkout ficam nele até você fechar a aba. Você pode apagar tudo isso nas configurações do navegador.",
           ],
+        },
+        {
+          titulo: "Mudanças nesta política",
+          paragrafos: ["Se esta política mudar, publicamos a nova versão aqui, com a data da atualização."],
         },
       ],
     },
@@ -174,11 +222,13 @@ export function legalPages(store: StoreConfig): ContentPage[] {
       slug: "termos",
       titulo: "Termos de uso",
       resumo: `Regras de uso do site e de compra na ${store.nome}.`,
-      atualizadoEm: "[data da última atualização]",
+      atualizadoEm: LEGAL_ATUALIZADO_EM,
       secoes: [
         {
           titulo: "Sobre a loja",
-          paragrafos: [`${store.nome} · CNPJ ${store.cnpj}. [Razão social e endereço.]`],
+          paragrafos: [
+            `${store.nome} · CNPJ ${store.cnpj} · Mococa/SP. Atendimento pelo WhatsApp ${store.whatsapp.exibicao} e pelo e-mail ${store.email}.`,
+          ],
         },
         {
           titulo: "Pedidos e personalização",
@@ -188,13 +238,18 @@ export function legalPages(store: StoreConfig): ContentPage[] {
         },
         {
           titulo: "Imagens de referência",
-          paragrafos: [
-            "Ao enviar uma imagem de referência, você declara ter o direito de usá-la. [Regra para uso de personagens e marcas registradas.]",
-          ],
+          paragrafos: ["Ao enviar uma imagem de referência, você declara ter o direito de usá-la."],
         },
         {
           titulo: "Preços e pagamento",
-          paragrafos: ["[Validade dos preços, cupons e regras do desconto no Pix.]"],
+          paragrafos: [
+            "Os preços estão em reais e podem mudar sem aviso, mas vale para o seu pedido o preço mostrado quando você o finaliza. O preço no Pix aparece na página de cada produto. O frete é calculado à parte, pelo CEP.",
+            "Cada cupom tem as próprias regras de validade, compra mínima e limite de usos. Cupom e desconto progressivo não somam: aplicamos o que der o maior desconto.",
+          ],
+        },
+        {
+          titulo: "Cancelamentos e trocas",
+          paragrafos: ["As regras estão em Ajuda, na página “Trocas e cancelamentos”, e fazem parte destes termos."],
         },
       ],
     },

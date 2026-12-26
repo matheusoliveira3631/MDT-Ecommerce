@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { SectionHeading } from "@/components/home/SectionHeading";
 import { Footer } from "@/components/layout/Footer";
@@ -12,7 +13,7 @@ import { Accordion } from "@/components/ui/Accordion";
 import { Badge } from "@/components/ui/Badge";
 import { helpLinks, store } from "@/data/mock";
 import { listarCategorias, obterProduto, produtosRelacionados } from "@/server/catalog";
-import { formatPrice } from "@/lib/format";
+import { formatPrice, productionLabel } from "@/lib/format";
 
 const dayMonth = new Intl.DateTimeFormat("pt-BR", { day: "2-digit", month: "2-digit", timeZone: "America/Sao_Paulo" });
 
@@ -91,8 +92,7 @@ export default async function ProductPage({ params }: PageProps) {
                 <span className="font-body text-base font-semibold text-ink-muted">/ unidade</span>
               </span>
               <span className="text-body">
-                ou <strong>{formatPrice(product.precoPix, "R$ [preço Pix]")}</strong> no Pix · em até {store.parcelas}x
-                no cartão
+                ou <strong>{formatPrice(product.precoPix, "R$ [preço Pix]")}</strong> no Pix
               </span>
               {product.pedidoMinimo > 1 && (
                 <span className="text-sm text-ink-muted">Pedido mínimo: {product.pedidoMinimo} unidades</span>
@@ -115,12 +115,27 @@ export default async function ProductPage({ params }: PageProps) {
                   title: "Como funciona a personalização",
                   content: (
                     <p className="m-0">
-                      Depois do pagamento, enviamos a arte pelo WhatsApp para você aprovar. Ajustes de texto e cor estão
-                      incluídos; a produção começa só depois do seu ok.
+                      Depois do pagamento, enviamos a arte pelo WhatsApp para você aprovar. São até 3 rodadas de ajuste
+                      sem custo, e a produção começa só depois do seu ok.
                     </p>
                   ),
                 },
-                { title: "Prazos, entrega e trocas", content: <p className="m-0">{store.politicaEntrega}</p> },
+                {
+                  title: "Prazos, entrega e trocas",
+                  content: (
+                    <div className="flex flex-col gap-3">
+                      <p className="m-0">
+                        {productionLabel(product.prazoProducaoDias)}, a partir da aprovação da arte. O prazo do frete vem
+                        depois da produção.
+                      </p>
+                      {product.infoEntrega && <p className="m-0 whitespace-pre-line">{product.infoEntrega}</p>}
+                      <p className="m-0">
+                        Saiba mais em <Link href="/ajuda/frete">frete e entrega</Link> e{" "}
+                        <Link href="/ajuda/trocas">trocas e cancelamentos</Link>.
+                      </p>
+                    </div>
+                  ),
+                },
               ]}
             />
           </section>

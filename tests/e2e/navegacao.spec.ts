@@ -6,6 +6,7 @@ test("página inicial mostra as seções principais", async ({ page }) => {
   await expect(page.getByRole("heading", { name: "Mais vendidos" })).toBeVisible();
   await expect(page.locator("#mais-vendidos article")).toHaveCount(4);
   await expect(page.getByRole("heading", { name: "Como funciona a personalização" })).toBeVisible();
+  await expect(page.locator("body")).not.toContainText(/\[X\]|\[N\]|\[data/);
 });
 
 test("endereço inexistente mostra a 404 com busca", async ({ page }) => {

@@ -18,8 +18,6 @@ import { CouponField } from "./CouponField";
 import { OrderSummary } from "./OrderSummary";
 
 export interface CartViewProps {
-  prazoProducao: string;
-  parcelas: string;
   meiosPagamento: string[];
 }
 
@@ -67,7 +65,7 @@ function CartSkeleton() {
   );
 }
 
-export function CartView({ prazoProducao, parcelas, meiosPagamento }: CartViewProps) {
+export function CartView({ meiosPagamento }: CartViewProps) {
   const { lines, hydrated, updateLine, removeLine, restoreLine, coupon, setCoupon, tiers } = useCart();
   const [shipping, setShipping] = useState<ShippingOption | null>(null);
   const showToast = useToast();
@@ -123,8 +121,8 @@ export function CartView({ prazoProducao, parcelas, meiosPagamento }: CartViewPr
               <ChatIcon />
             </span>
             <p className="m-0 text-body">
-              Depois do pagamento, enviamos a arte pelo WhatsApp para você aprovar. A produção de {prazoProducao} dias
-              úteis começa a contar a partir da aprovação.
+              Depois do pagamento, enviamos a arte pelo WhatsApp para você aprovar. A produção começa a contar a
+              partir da aprovação, no prazo informado na página de cada produto.
             </p>
           </div>
           <Link href="/" className="self-start py-2.5 text-body font-bold hover:underline">
@@ -140,7 +138,6 @@ export function CartView({ prazoProducao, parcelas, meiosPagamento }: CartViewPr
           nextTier={totals.nextTier}
           total={totals.total}
           pixTotal={totals.totalPix}
-          parcelas={parcelas}
           meiosPagamento={meiosPagamento}
           checkoutHref="/checkout/identificacao"
         >

@@ -15,7 +15,6 @@ export interface OrderSummaryProps {
   nextTier?: { falta: number; percentual: number } | null;
   total: number | null;
   pixTotal: number | null;
-  parcelas: string;
   meiosPagamento: string[];
   checkoutHref: string;
   /** Campos de frete e cupom, acima dos valores. */
@@ -24,11 +23,11 @@ export interface OrderSummaryProps {
 
 export type TotalsListProps = Pick<
   OrderSummaryProps,
-  "subtotal" | "shipping" | "discount" | "discountLabel" | "total" | "pixTotal" | "parcelas"
+  "subtotal" | "shipping" | "discount" | "discountLabel" | "total" | "pixTotal"
 >;
 
-/** Subtotal, frete, desconto, total e a linha do Pix/parcelas. */
-export function TotalsList({ subtotal, shipping, discount, discountLabel, total, pixTotal, parcelas }: TotalsListProps) {
+/** Subtotal, frete, desconto, total e a linha do Pix. */
+export function TotalsList({ subtotal, shipping, discount, discountLabel, total, pixTotal }: TotalsListProps) {
   return (
     <>
       <dl className="m-0 grid grid-cols-[1fr_auto] gap-2.5 border-t border-border pt-[18px] text-body">
@@ -52,7 +51,7 @@ export function TotalsList({ subtotal, shipping, discount, discountLabel, total,
         <dd className="m-0 pt-2 text-right text-lg font-extrabold">{formatPrice(total, "R$ [total]")}</dd>
       </dl>
       <span className="-mt-2 text-sm text-ink-muted">
-        ou {formatPrice(pixTotal, "R$ [total Pix]")} no Pix · até {parcelas}x no cartão
+        ou {formatPrice(pixTotal, "R$ [total Pix]")} no Pix
       </span>
     </>
   );
@@ -67,7 +66,6 @@ export function OrderSummary({
   nextTier,
   total,
   pixTotal,
-  parcelas,
   meiosPagamento,
   checkoutHref,
   children,
@@ -88,7 +86,6 @@ export function OrderSummary({
         discountLabel={discountLabel}
         total={total}
         pixTotal={pixTotal}
-        parcelas={parcelas}
       />
       {nextTier && (
         <p role="status" className="m-0 rounded-md bg-lilac-50 px-4 py-3 text-sm text-ink">

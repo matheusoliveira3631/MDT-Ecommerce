@@ -37,8 +37,10 @@ export interface Product {
   /** Mostra "a partir de" quando o preço varia por quantidade ou opção. */
   precoVaria: boolean;
   pedidoMinimo: number;
-  /** `null` enquanto não cadastrado (aparece como "[X]"). */
+  /** `null` enquanto não cadastrado (a página diz que o prazo é combinado pelo WhatsApp). */
   prazoProducaoDias: number | null;
+  /** Informações de entrega deste produto; vazio mostra só o prazo e os links de ajuda. */
+  infoEntrega: string;
   temas: string[];
   cores: ProductColor[];
   aceitaReferencia: boolean;
@@ -80,9 +82,6 @@ export interface NavLink {
 export interface StoreConfig {
   nome: string;
   descricao: string;
-  avisoBarra: string;
-  descontoPix: string;
-  parcelas: string;
   whatsapp: {
     /** Número em formato internacional, só dígitos (ex.: 5535999999999). */
     numero: string;
@@ -95,11 +94,6 @@ export interface StoreConfig {
   meiosPagamento: string[];
   /** Limite das imagens de referência; `null` enquanto não definido (não valida o tamanho). */
   referenciaMaxMB: number | null;
-  /** Prazo de produção exibido na sacola (cada produto tem o seu na página dele). */
-  prazoProducaoPadrao: string;
-  /** Texto do acordeão "Prazos, entrega e trocas". */
-  politicaEntrega: string;
-  /** `null` esconde o banner. */
 }
 
 export interface SeasonalBanner {
