@@ -181,7 +181,7 @@ export function legalPages(store: StoreConfig): ContentPage[] {
         {
           titulo: "Com quem compartilhamos",
           paragrafos: [
-            "Só com quem participa do pedido, e só o necessário: a processadora de pagamentos, para cobrar e estornar; o Melhor Envio, os Correios e as transportadoras, para calcular o frete e entregar; e o WhatsApp, por onde enviamos a arte e falamos com você.",
+            "Só com quem participa do pedido, e só o necessário: a processadora de pagamentos, para cobrar e estornar; o Melhor Envio, os Correios e as transportadoras, para calcular o frete e entregar; o Gmail, do Google, por onde trocamos e-mails com você sobre o pedido (nome, número, itens, valores e rastreio); e o WhatsApp, por onde enviamos a arte e falamos com você.",
             "O site, o banco de dados e as imagens ficam em servidores da Amazon Web Services (AWS) na Suécia, então os seus dados são armazenados fora do Brasil. Também podemos compartilhar dados com autoridades, quando a lei obrigar.",
           ],
         },
