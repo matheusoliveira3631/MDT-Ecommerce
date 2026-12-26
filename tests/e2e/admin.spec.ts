@@ -124,8 +124,8 @@ test("admin cadastra categoria e produto com fotos, e a loja mostra na hora", as
 
   // A loja mostra na hora, sem novo build
   await page.goto(`/categoria/${categoriaSlug}`);
-  await expect(page.locator("main article")).toHaveCount(1);
-  await expect(page.locator("main article")).toContainText("R$ 12,50");
+  await expect(page.locator("main article:visible")).toHaveCount(1);
+  await expect(page.locator("main article:visible")).toContainText("R$ 12,50");
   await page.goto(`/produto/${produtoSlug}`);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(produto);
   await expect(page.getByText("Pedido mínimo: 10 unidades")).toBeVisible();

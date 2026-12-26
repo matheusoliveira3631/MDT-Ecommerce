@@ -27,16 +27,18 @@ test("categoria lista os produtos dela; categoria inexistente dá 404", async ({
 });
 
 test("busca ignora acentos e ordena pela URL", async ({ page }) => {
+  // Só o que está visível: enquanto a página carrega, o React pode deixar por instantes uma cópia escondida da listagem
+  const cards = page.locator("main article:visible");
   await page.goto("/busca?q=CAFE");
-  await expect(page.locator("main article")).toHaveCount(1);
-  await expect(page.locator("main article")).toContainText("Cesta de café da manhã");
+  await expect(cards).toHaveCount(1);
+  await expect(cards).toContainText("Cesta de café da manhã");
 
   await page.goto("/busca?q=");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Todos os produtos");
-  await page.getByLabel("Ordenar por").selectOption("novidades");
+  await page.getByLabel("Ordenar por").filter({ visible: true }).selectOption("novidades");
   await expect(page).toHaveURL(/ordem=novidades/);
-  await expect(page.locator("main article").first()).toContainText("Kit festa na caixa");
-  await expect(page.locator("main article").last()).toContainText("Tubete personalizado");
+  await expect(cards.first()).toContainText("Kit festa na caixa");
+  await expect(cards.last()).toContainText("Tubete personalizado");
 });
 
 test("busca sem resultado reaproveita a 404 e mantém o termo", async ({ page }) => {
