@@ -19,6 +19,12 @@ test("privacidade identifica a controladora e o contato", () => {
   expect(texto).toContain("mimosdatatimococa@gmail.com");
 });
 
+test("termos trazem razão social, CNPJ e endereço", () => {
+  const texto = JSON.stringify(pages.find((p) => p.slug === "termos"));
+  expect(texto).toContain("54.179.951 MATHEUS HENRIQUE DE OLIVEIRA, CNPJ 54.179.951/0001-07");
+  expect(texto).toContain("Vicente Soares, 442, Mococa/SP, CEP 13732-418");
+});
+
 test("prazo de produção: singular, plural e sem cadastro", () => {
   expect(productionLabel(1)).toBe("Produção em 1 dia útil");
   expect(productionLabel(5)).toBe("Produção em 5 dias úteis");

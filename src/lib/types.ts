@@ -91,6 +91,10 @@ export interface StoreConfig {
   email: string;
   instagram: string;
   cnpj: string;
+  /** Nome fantasia, razão social e endereço, exigidos no site pelo Decreto 7.962/2013 (página de termos). */
+  nomeFantasia: string;
+  razaoSocial: string;
+  endereco: string;
   meiosPagamento: string[];
   /** Limite das imagens de referência; `null` enquanto não definido (não valida o tamanho). */
   referenciaMaxMB: number | null;
