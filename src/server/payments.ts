@@ -1,10 +1,12 @@
-import { createHmac, randomUUID, timingSafeEqual } from "node:crypto";
+import { randomUUID } from "node:crypto";
 import type { PaymentMethod } from "@/lib/checkout";
+import { asaasConfig, closeAsaasCharge, createAsaasCharge } from "./asaas";
+import { paymentDeadline } from "./payment-deadline";
 
 /*
- * Cobrança no gateway (Mercado Pago ou Pagar.me, a definir). Por enquanto
- * simulada: a integração real troca createCharge mantendo a assinatura, e o
- * webhook do gateway chama /api/pagamentos/webhook com o resultado.
+ * Cobrança do pedido no Asaas. O resultado chega em /api/pagamentos/webhook.
+ * Sem ASAAS_API_KEY, o pedido é aceito sem cobrança e a página dele pede para
+ * combinar o pagamento pelo WhatsApp.
  */
 
 export interface ChargeRequest {
@@ -17,31 +19,30 @@ export interface ChargeRequest {
 export interface Charge {
   id: string;
   status: "pendente" | "aprovado";
-  /** O que a cliente precisa para pagar (Pix copia e cola, linha do boleto...). */
+  /** O que a cliente precisa para pagar (QR Code, linha do boleto...); ver OrderView. */
   instrucoes: Record<string, string>;
+  /** Até quando dá para pagar. `null`: sem prazo, o pedido não é cancelado sozinho. */
+  expiraEm?: Date | null;
 }
+
+/** Id das cobranças que não existem no Asaas (loja sem chave). */
+const MANUAL_PREFIX = "sim_";
+export const isManualCharge = (pagamentoId: string | null) => pagamentoId?.startsWith(MANUAL_PREFIX) ?? false;
 
 export async function createCharge(request: ChargeRequest): Promise<Charge> {
-  void request.valorCentavos;
-  const id = `sim_${randomUUID()}`;
-  if (request.metodo === "pix") {
-    return { id, status: "pendente", instrucoes: { pixCopiaECola: "[código Pix copia e cola]" } };
-  }
-  if (request.metodo === "boleto") {
-    return { id, status: "pendente", instrucoes: { linhaDigitavel: "[linha digitável do boleto]" } };
-  }
-  // Cartão: os dados vêm dos campos seguros do gateway; aqui fica pendente até a confirmação
-  return { id, status: "pendente", instrucoes: {} };
+  const config = asaasConfig();
+  if (!config) return { id: `${MANUAL_PREFIX}${randomUUID()}`, status: "pendente", instrucoes: {}, expiraEm: null };
+  const charge = await createAsaasCharge(config, { ...request, expiraEm: paymentDeadline(request.metodo, new Date()) });
+  return { ...charge, status: "pendente" };
 }
 
-/** Assinatura HMAC-SHA256 (hex) do corpo cru, como o webhook espera receber. */
-export function signWebhook(rawBody: string, secret: string): string {
-  return createHmac("sha256", secret).update(rawBody).digest("hex");
-}
-
-export function verifyWebhookSignature(rawBody: string, signature: string | null, secret: string): boolean {
-  if (!signature) return false;
-  const expected = Buffer.from(signWebhook(rawBody, secret), "hex");
-  const received = Buffer.from(signature, "hex");
-  return received.length === expected.length && timingSafeEqual(received, expected);
+/**
+ * Encerra a cobrança de um pedido que vai ser cancelado. "paga": o dinheiro já
+ * entrou. Lança erro quando não dá para saber.
+ */
+export async function closeCharge(pagamentoId: string): Promise<"encerrada" | "paga"> {
+  if (isManualCharge(pagamentoId)) return "encerrada";
+  const config = asaasConfig();
+  if (!config) throw new Error("ASAAS_API_KEY sem valor: não dá para encerrar a cobrança.");
+  return closeAsaasCharge(config, pagamentoId);
 }

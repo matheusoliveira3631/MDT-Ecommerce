@@ -148,7 +148,7 @@ export function orderReceivedEmail(o: OrderEmailData): EmailContent {
   const pagamento = o.pago
     ? "O pagamento já está confirmado."
     : o.pagamentoMetodo === "cartao"
-      ? "Assim que o pagamento no cartão for aprovado, avisamos por aqui."
+      ? "Falta só o pagamento: o botão para pagar com cartão está na página do pedido. Se você já pagou, é só aguardar a confirmação."
       : `Falta só o pagamento: os dados do ${PAYMENT_LABELS[o.pagamentoMetodo]} estão na página do pedido. Se você já pagou, é só aguardar a confirmação.`;
   return render({
     subject: `Pedido ${o.numero} recebido`,

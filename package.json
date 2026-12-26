@@ -14,7 +14,8 @@
     "db:seed": "tsx scripts/seed.ts",
     "admin:criar": "tsx scripts/criar-admin.ts",
     "s3:testar": "tsx scripts/testar-s3.ts",
-    "email:testar": "tsx scripts/testar-email.ts"
+    "email:testar": "tsx scripts/testar-email.ts",
+    "asaas:testar": "tsx scripts/testar-asaas.ts"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1159.0",

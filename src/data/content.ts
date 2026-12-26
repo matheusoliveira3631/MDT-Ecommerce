@@ -182,7 +182,7 @@ export function legalPages(store: StoreConfig): ContentPage[] {
         {
           titulo: "Com quem compartilhamos",
           paragrafos: [
-            "Só com quem participa do pedido, e só o necessário: a processadora de pagamentos, para cobrar e estornar; o Melhor Envio, os Correios e as transportadoras, para calcular o frete e entregar; o Gmail, do Google, por onde trocamos e-mails com você sobre o pedido (nome, número, itens, valores e rastreio) e sobre a sua conta (confirmação do e-mail e nova senha); e o WhatsApp, por onde enviamos a arte e falamos com você.",
+            "Só com quem participa do pedido, e só o necessário: o Asaas, que processa os pagamentos, para cobrar e estornar (nome, CPF, e-mail, número e valor do pedido); o Melhor Envio, os Correios e as transportadoras, para calcular o frete e entregar; o Gmail, do Google, por onde trocamos e-mails com você sobre o pedido (nome, número, itens, valores e rastreio) e sobre a sua conta (confirmação do e-mail e nova senha); e o WhatsApp, por onde enviamos a arte e falamos com você.",
             "O site, o banco de dados e as imagens ficam em servidores da Amazon Web Services (AWS) na Suécia, então os seus dados são armazenados fora do Brasil. Também podemos compartilhar dados com autoridades, quando a lei obrigar.",
           ],
         },
@@ -197,6 +197,7 @@ export function legalPages(store: StoreConfig): ContentPage[] {
         {
           titulo: "Como protegemos",
           paragrafos: [
+            "Os dados do cartão são digitados na página segura do Asaas e nunca passam pela loja.",
             "A conexão com o site é criptografada (HTTPS), as imagens de referência ficam em área privada, abertas só por links temporários, e o acesso aos pedidos é restrito a quem cuida deles na loja.",
           ],
         },
@@ -247,6 +248,7 @@ export function legalPages(store: StoreConfig): ContentPage[] {
           titulo: "Preços e pagamento",
           paragrafos: [
             "Os preços estão em reais e podem mudar sem aviso, mas vale para o seu pedido o preço mostrado quando você o finaliza. O preço no Pix aparece na página de cada produto. O frete é calculado à parte, pelo CEP.",
+            "Os pagamentos são processados pelo Asaas. O Pix e o cartão precisam ser pagos em até 24 horas, e o boleto, em até 3 dias. Depois do prazo, o pedido pode ser cancelado e as peças voltam para o estoque.",
             "Cada cupom tem as próprias regras de validade, compra mínima e limite de usos. Cupom e desconto progressivo não somam: aplicamos o que der o maior desconto.",
           ],
         },

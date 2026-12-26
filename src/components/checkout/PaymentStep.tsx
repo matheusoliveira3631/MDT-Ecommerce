@@ -65,7 +65,7 @@ function Step({ trocasHref, onPlacing }: PaymentStepProps & { onPlacing: (v: boo
     },
     {
       value: "boleto",
-      detail: <>{formatPrice(totals.total, "R$ [total]")}. A arte começa depois da compensação.</>,
+      detail: <>{formatPrice(totals.total, "R$ [total]")}. Vence em 3 dias, e a arte começa depois da compensação.</>,
     },
   ];
 
@@ -158,16 +158,16 @@ function Step({ trocasHref, onPlacing }: PaymentStepProps & { onPlacing: (v: boo
           ))}
 
           {method === "cartao" && (
-            // Os dados do cartão nunca passam pelo nosso formulário: entram os campos seguros do gateway
+            // Os dados do cartão nunca passam pela loja: são digitados na página do Asaas
             <div className="flex items-start gap-3 rounded-md border-[1.5px] border-dashed border-rose-300 p-5 text-sm">
               <span className="text-primary">
                 <CardIcon />
               </span>
               <p className="m-0">
-                <strong className="block text-body">Campos seguros do cartão</strong>
+                <strong className="block text-body">Página segura do Asaas</strong>
                 <span className="text-ink-muted">
-                  Número, validade e CVV são digitados nos campos do [Mercado Pago ou Pagar.me], que entram aqui na
-                  integração do pagamento.
+                  Depois de finalizar o pedido, você paga na página do Asaas, que processa os nossos pagamentos. Os dados
+                  do cartão não passam pela loja.
                 </span>
               </p>
             </div>

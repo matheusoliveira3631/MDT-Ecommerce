@@ -1,8 +1,8 @@
-import { createHmac, randomUUID } from "node:crypto";
+import { randomUUID } from "node:crypto";
 import fs from "node:fs";
 import Database from "better-sqlite3";
 import { expect, type APIRequestContext, type Page } from "@playwright/test";
-import { TEST_DATA, TEST_EMAILS, TEST_WEBHOOK_SECRET } from "../../playwright.config";
+import { TEST_ASAAS_URL, TEST_DATA, TEST_EMAILS, TEST_WEBHOOK_TOKEN } from "../../playwright.config";
 
 export const PRODUTO = "/produto/caixa-milk-personalizada";
 
@@ -47,7 +47,7 @@ export async function loginAs(page: Page, user: { email: string; senha: string }
   await page.waitForURL((url) => url.pathname === voltar);
 }
 
-/** Id da cobrança do pedido, lido direto do banco de testes (o gateway real mandaria no webhook). */
+/** Id da cobrança do pedido, lido direto do banco de testes (o Asaas real mandaria no webhook). */
 export function chargeIdOf(numero: string): string {
   const db = new Database(`${TEST_DATA}/loja.db`, { readonly: true });
   try {
@@ -57,16 +57,23 @@ export function chargeIdOf(numero: string): string {
   }
 }
 
-/** Simula o aviso assinado do gateway. */
-export function sendPaymentWebhook(request: APIRequestContext, numero: string, status: "aprovado" | "recusado" | "expirado", signature?: string) {
-  const body = JSON.stringify({ pagamentoId: chargeIdOf(numero), status });
+/** Simula o aviso do Asaas sobre a cobrança do pedido. */
+export function sendPaymentWebhook(
+  request: APIRequestContext,
+  numero: string,
+  event: "PAYMENT_CONFIRMED" | "PAYMENT_RECEIVED" | "PAYMENT_OVERDUE" | "PAYMENT_REFUNDED",
+  { token = TEST_WEBHOOK_TOKEN, billingType = "PIX" } = {},
+) {
   return request.post("/api/pagamentos/webhook", {
-    data: body,
-    headers: {
-      "content-type": "application/json",
-      "x-assinatura": signature ?? createHmac("sha256", TEST_WEBHOOK_SECRET).update(body).digest("hex"),
-    },
+    data: { id: `evt_${randomUUID()}`, event, payment: { object: "payment", id: chargeIdOf(numero), billingType } },
+    headers: { "asaas-access-token": token },
   });
+}
+
+/** A cobrança do pedido como ficou no Asaas de teste. */
+export async function asaasCharge(request: APIRequestContext, numero: string) {
+  const response = await request.get(`${TEST_ASAAS_URL}/payments/${chargeIdOf(numero)}`, { headers: { access_token: "$aact_hmlg_teste" } });
+  return (await response.json()) as { value: number; billingType: string; dueDate: string; externalReference: string; deleted: boolean };
 }
 
 /**
@@ -78,15 +85,15 @@ export async function asNewVisitor(page: Page) {
   await page.setExtraHTTPHeaders({ "x-forwarded-for": `10.${n()}.${n()}.${n()}` });
 }
 
-/** Cliente fecha um pedido no Pix; devolve o número e a URL da confirmação. */
-export async function placeOrder(page: Page, nome: string, email?: string) {
+/** Cliente fecha um pedido (no Pix, se não disser outra forma); devolve o número e a URL da confirmação. */
+export async function placeOrder(page: Page, nome: string, email?: string, pagamento = "Pix") {
   await asNewVisitor(page);
   await addToCart(page, nome);
   await page.goto("/checkout/identificacao");
   await fillIdentification(page, email);
   await page.getByRole("button", { name: "Continuar para o pagamento" }).click();
   await expect(page).toHaveURL(/\/checkout\/pagamento$/);
-  await page.getByText("Pix", { exact: true }).click();
+  await page.getByText(pagamento, { exact: true }).click();
   await page.getByLabel(/Li e concordo/).check();
   await page.getByRole("button", { name: "Finalizar pedido" }).click();
   await expect(page).toHaveURL(/\/checkout\/confirmacao\?pedido=MT\d{5}&token=/);

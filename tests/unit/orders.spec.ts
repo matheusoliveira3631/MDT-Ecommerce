@@ -151,3 +151,25 @@ test("a confirmação exige o token do pedido", async () => {
   expect(getOrderForCustomer(db, result.numero, result.token)?.totalCentavos).toBe(20 * 550 + 2590);
   expect(getOrderForCustomer(db, result.numero, "token-errado")).toBeNull();
 });
+
+test("estorno cancela o que não foi enviado, devolve o estoque uma vez e não volta atrás", async () => {
+  await createOrder(db, input(), deps());
+  const { pagamentoId } = db.select().from(pedidos).get()!;
+  applyPaymentUpdate(db, pagamentoId!, "aprovado");
+  expect(applyPaymentUpdate(db, pagamentoId!, "estornado")).toBe("ok");
+  expect(applyPaymentUpdate(db, pagamentoId!, "estornado")).toBe("ignorado");
+  // Aviso antigo repetido depois do estorno
+  expect(applyPaymentUpdate(db, pagamentoId!, "aprovado")).toBe("ignorado");
+  expect(db.select().from(pedidos).get()).toMatchObject({ status: "cancelado", pagamentoStatus: "estornado" });
+  expect(estoque("caixa-milk-personalizada")).toBe(30);
+});
+
+test("estorno de pedido enviado só marca o pagamento", async () => {
+  await createOrder(db, input(), deps());
+  const { pagamentoId } = db.select().from(pedidos).get()!;
+  applyPaymentUpdate(db, pagamentoId!, "aprovado");
+  db.update(pedidos).set({ status: "enviado" }).run();
+  applyPaymentUpdate(db, pagamentoId!, "estornado");
+  expect(db.select().from(pedidos).get()).toMatchObject({ status: "enviado", pagamentoStatus: "estornado" });
+  expect(estoque("caixa-milk-personalizada")).toBe(10);
+});

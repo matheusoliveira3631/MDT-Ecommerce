@@ -120,7 +120,7 @@ export function OrderActions({ numero, status, proximos, rastreio, pago, podeCan
         <p className="m-0 text-body text-ink-muted">
           {status === "cancelado"
             ? "Pedido cancelado. O estoque reservado já voltou."
-            : "Aguardando a confirmação do pagamento. Quando o gateway confirmar, o pedido passa para “Pagamento confirmado” sozinho."}
+            : "Aguardando a confirmação do pagamento. Quando o Asaas confirmar, o pedido passa para “Pagamento confirmado” sozinho."}
         </p>
       )}
 
@@ -132,8 +132,8 @@ export function OrderActions({ numero, status, proximos, rastreio, pago, podeCan
                 label="Motivo do cancelamento"
                 hint={
                   pago
-                    ? "O pagamento já foi aprovado: faça o reembolso no gateway. Aqui o pedido é cancelado e o estoque volta."
-                    : "Cancele também a cobrança no gateway, para a cliente não pagar um pedido cancelado."
+                    ? "O pagamento já foi aprovado: faça o reembolso no painel do Asaas. Aqui o pedido é cancelado e o estoque volta."
+                    : "A cobrança no Asaas é encerrada junto. Se não der, o histórico do pedido avisa."
                 }
                 value={motivo}
                 maxLength={500}

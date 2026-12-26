@@ -90,9 +90,28 @@ O navegador manda só intenções (produtos, quantidades, personalização, ende
 1. confere cada produto no banco (ativo, preço cadastrado, pedido mínimo, tema e cor válidos, estoque);
 2. recalcula frete e cupom e calcula o total em centavos com a mesma função da sacola (`src/lib/pricing.ts`);
 3. grava o pedido, com cópia de nome e preço de cada item, e reserva o estoque numa transação;
-4. cria a cobrança no gateway com o valor calculado aqui. Se a cobrança falhar, o pedido é cancelado e o estoque volta.
+4. cria a cobrança no Asaas com o valor calculado aqui. Se a cobrança falhar, o pedido é cancelado e o estoque volta.
 
-Uma chave de idempotência por tentativa evita pedido duplicado (duplo clique, rede instável). A confirmação (`/checkout/confirmacao?pedido=…&token=…`) é montada no servidor e exige o token do pedido. O gateway avisa o resultado em `POST /api/pagamentos/webhook`, assinado com `PAGAMENTO_WEBHOOK_SECRET`; aprovado libera a arte, recusado ou expirado cancela e devolve o estoque (uma vez só).
+Uma chave de idempotência por tentativa evita pedido duplicado (duplo clique, rede instável). A confirmação (`/checkout/confirmacao?pedido=…&token=…`) é montada no servidor e exige o token do pedido. O Asaas avisa o resultado em `POST /api/pagamentos/webhook`.
+
+### Asaas
+
+`src/server/asaas.ts` fala com a API; `src/server/payments.ts` liga o pedido a ela.
+
+- Pix: QR Code e copia e cola na página do pedido, válidos por 24 horas. Boleto: linha digitável e PDF, com vencimento em 3 dias. Cartão: botão para a página do Asaas (`invoiceUrl`); nenhum dado de cartão passa pela loja.
+- A cliente é procurada pelo CPF e criada ou atualizada, com os avisos do Asaas desligados, porque os e-mails saem da loja.
+- Webhook: exige `ASAAS_WEBHOOK_TOKEN` no cabeçalho `asaas-access-token`. `PAYMENT_CONFIRMED` e `PAYMENT_RECEIVED` liberam a arte; `PAYMENT_OVERDUE` cancela Pix e cartão e devolve o estoque; `PAYMENT_REFUNDED` marca o estorno e cancela o que ainda não foi enviado. Boleto vencido não é cancelado pelo webhook: quem paga no último dia só é confirmado depois do vencimento.
+- Cancelar um pedido não pago encerra a cobrança no Asaas. O reembolso de um pedido pago é feito no painel do Asaas.
+- Sem `ASAAS_API_KEY`, o pedido é aceito e a página dele pede para combinar o pagamento pelo WhatsApp.
+
+Para ligar (primeiro no sandbox, https://sandbox.asaas.com), no servidor, em `/srv/mimos`:
+
+1. Crie a chave em Integrações → Chaves de API e preencha `ASAAS_API_KEY` no `.env.production` **sem os cifrões** (`$aact_hmlg_…::$aach_…` vira `aact_hmlg_…::aach_…`). O Next troca `$nome` por variável; a loja recoloca os cifrões.
+2. Gere o token do webhook com `openssl rand -hex 32` e preencha `ASAAS_WEBHOOK_TOKEN`.
+3. No Asaas, em Integrações → Webhooks, cadastre `https://www.mimosdathaty.com.br/api/pagamentos/webhook` (com www: o Asaas não segue redirecionamento), o mesmo token, envio sequencial e os eventos `PAYMENT_CONFIRMED`, `PAYMENT_RECEIVED`, `PAYMENT_OVERDUE` e `PAYMENT_REFUNDED`.
+4. `sudo systemctl restart mimos` e `npm run asaas:testar`, que confere a chave, a chave Pix e o webhook sem criar cobrança.
+
+No sandbox, a página do pedido avisa que a cobrança é de teste, e o pagamento é simulado pelo painel do Asaas. Para cobrar de verdade, troque a chave, `ASAAS_AMBIENTE=producao` e o webhook da conta de produção.
 
 ### E-mails
 
@@ -139,7 +158,7 @@ Os 6 posts mais recentes vêm da API oficial do Instagram (`src/server/instagram
 Lista com filtro por status, busca por número, nome ou e-mail e um contador de pedidos pagos esperando arte no menu. No detalhe ficam os itens com toda a personalização, o contato da cliente (botão que abre o WhatsApp dela já com o número do pedido), a entrega e o histórico de quem mudou o quê.
 
 - O status só avança depois do pagamento confirmado: Pagamento confirmado → Arte enviada → Arte aprovada → Em produção → Enviado (com código de rastreio, que aparece para a cliente). Se marcar errado, é só escolher o status certo.
-- Cancelar pede um motivo e devolve o estoque. Se o pagamento já tinha sido aprovado, o reembolso é feito no gateway; se ele chegar depois do cancelamento, o pedido continua cancelado e o histórico avisa para reembolsar.
+- Cancelar pede um motivo e devolve o estoque. Se o pagamento já tinha sido aprovado, o reembolso é feito no painel do Asaas; se ele chegar depois do cancelamento, o pedido continua cancelado e o histórico avisa para reembolsar.
 
 ### Frete
 
@@ -169,4 +188,4 @@ Sem token, o frete vem de `FRETE_SIMULADO`. Nesse caso, o pedido só fecha com e
 
 ## Ainda simulado
 
-Frete sem `MELHOR_ENVIO_TOKEN` (`FRETE_SIMULADO`), gateway de pagamento (`src/server/payments.ts`: Pix e boleto com dados de exemplo; o formato do webhook precisa ser adaptado ao gateway escolhido). A sacola fica no `localStorage` e os dados do checkout no `sessionStorage`; o pedido em si fica no banco. Pedidos não pagos não expiram sozinhos (falta um agendamento que cancele os vencidos e devolva o estoque). Os dados do cartão devem entrar pelos campos seguros do gateway escolhido, nunca por um formulário da loja. Fotos enviadas no painel e descartadas antes de salvar, e referências de clientes que não fecharam o pedido, ficam no armazenamento (falta uma limpeza periódica).
+Frete sem `MELHOR_ENVIO_TOKEN` (`FRETE_SIMULADO`). A sacola fica no `localStorage` e os dados do checkout no `sessionStorage`; o pedido em si fica no banco. Pedidos não pagos não expiram sozinhos (falta um agendamento que cancele os vencidos e devolva o estoque). Fotos enviadas no painel e descartadas antes de salvar, e referências de clientes que não fecharam o pedido, ficam no armazenamento (falta uma limpeza periódica).

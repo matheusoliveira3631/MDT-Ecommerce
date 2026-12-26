@@ -187,7 +187,7 @@ export const pedidos = sqliteTable(
     /** O que foi cobrado (no Pix, com os preços do Pix). */
     totalCentavos: integer("total_centavos").notNull(),
     pagamentoMetodo: text("pagamento_metodo", { enum: ["pix", "cartao", "boleto"] }).$type<PaymentMethod>().notNull(),
-    pagamentoStatus: text("pagamento_status", { enum: ["pendente", "aprovado", "recusado", "expirado"] })
+    pagamentoStatus: text("pagamento_status", { enum: ["pendente", "aprovado", "recusado", "expirado", "estornado"] })
       .notNull()
       .default("pendente"),
     /** Id da cobrança no gateway. */

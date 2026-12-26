@@ -31,7 +31,7 @@ export default async function ConfirmacaoPage({ searchParams }: PageProps) {
     <>
       <Header variant="checkout" checkoutStep={4} />
       <main className="container-page flex-1 pt-10 pb-section-sm md:pb-20">
-        <OrderConfirmation order={order} whatsapp={store.whatsapp.numero} />
+        <OrderConfirmation order={order} token={token!} whatsapp={store.whatsapp.numero} />
       </main>
     </>
   );

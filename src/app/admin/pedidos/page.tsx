@@ -11,7 +11,7 @@ import { STATUS_PEDIDO } from "@/server/db/schema";
 
 export const metadata: Metadata = { title: "Pedidos" };
 
-const PAGAMENTO_STATUS = { pendente: "pendente", aprovado: "pago", recusado: "recusado", expirado: "expirado" } as const;
+const PAGAMENTO_STATUS = { pendente: "pendente", aprovado: "pago", recusado: "recusado", expirado: "expirado", estornado: "estornado" } as const;
 
 interface PageProps {
   searchParams: Promise<{ status?: string; busca?: string; pagina?: string }>;

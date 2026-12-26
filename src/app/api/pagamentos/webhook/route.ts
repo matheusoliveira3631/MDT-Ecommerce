@@ -1,38 +1,36 @@
-import { NextResponse, type NextRequest } from "next/server";
-import { z } from "zod";
+import { after, NextResponse, type NextRequest } from "next/server";
+import { isWebhookToken, webhookSchema, webhookStatus } from "@/server/asaas";
 import { db } from "@/server/db";
 import { notifyOrder } from "@/server/notify";
 import { applyPaymentUpdate } from "@/server/orders";
-import { verifyWebhookSignature } from "@/server/payments";
-
-const bodySchema = z.object({
-  pagamentoId: z.string().min(1).max(200),
-  status: z.enum(["aprovado", "recusado", "expirado"]),
-});
+import { closeCharge } from "@/server/payments";
 
 /**
- * Aviso do gateway sobre o pagamento. Só aceita mensagens assinadas com
- * PAGAMENTO_WEBHOOK_SECRET (HMAC-SHA256 do corpo, no cabeçalho x-assinatura).
- * Na integração real, adapte a leitura do corpo e da assinatura ao formato do gateway.
+ * Avisos do Asaas sobre as cobranças, com ASAAS_WEBHOOK_TOKEN no cabeçalho
+ * asaas-access-token. Só o 200 conta como entregue: depois de 15 falhas seguidas
+ * o Asaas pausa a fila. Por isso, o que não é da loja (outro evento, cobrança
+ * feita à mão no painel) também recebe 200. Repetições não mudam nada.
  */
 export async function POST(request: NextRequest) {
-  const secret = process.env.PAGAMENTO_WEBHOOK_SECRET;
-  if (!secret) return NextResponse.json({ erro: "Webhook não configurado." }, { status: 503 });
-
-  const raw = await request.text();
-  if (!verifyWebhookSignature(raw, request.headers.get("x-assinatura"), secret)) {
-    return NextResponse.json({ erro: "Assinatura inválida." }, { status: 401 });
+  const token = process.env.ASAAS_WEBHOOK_TOKEN?.trim();
+  if (!token) return NextResponse.json({ erro: "Webhook não configurado." }, { status: 503 });
+  if (!isWebhookToken(request.headers.get("asaas-access-token"), token)) {
+    return NextResponse.json({ erro: "Token inválido." }, { status: 401 });
   }
 
-  let parsed;
-  try {
-    parsed = bodySchema.safeParse(JSON.parse(raw));
-  } catch {
-    return NextResponse.json({ erro: "JSON inválido." }, { status: 400 });
-  }
+  const parsed = webhookSchema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ erro: "Corpo inválido." }, { status: 400 });
 
-  const result = applyPaymentUpdate(db, parsed.data.pagamentoId, parsed.data.status, notifyOrder);
-  if (result === "pedido_nao_encontrado") return NextResponse.json({ erro: "Pagamento desconhecido." }, { status: 404 });
-  return NextResponse.json({ ok: true, resultado: result });
+  const status = webhookStatus(parsed.data);
+  const pagamentoId = parsed.data.payment?.id;
+  if (!status || !pagamentoId) return NextResponse.json({ ok: true, resultado: "ignorado" });
+
+  const resultado = applyPaymentUpdate(db, pagamentoId, status, notifyOrder);
+  if (status === "expirado" && resultado === "ok") {
+    // Vencida ainda dá para pagar no Asaas: encerra a cobrança do pedido que acabou de ser cancelado
+    after(() =>
+      closeCharge(pagamentoId).catch((error) => console.error(`Cobrança ${pagamentoId} não foi encerrada`, error)),
+    );
+  }
+  return NextResponse.json({ ok: true, resultado });
 }
