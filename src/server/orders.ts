@@ -10,6 +10,7 @@ import { REFERENCE_PATTERN } from "@/lib/uploads";
 import type { Database } from "./db/connect";
 import { pedidoHistorico, pedidoItens, pedidos, produtos, type PedidoRow } from "./db/schema";
 import { checkCoupon } from "./coupons";
+import { safeNotify, type NotifyOrder } from "./order-emails";
 import { activeCartTiers } from "./promotions";
 import type { Charge, ChargeRequest } from "./payments";
 import type { ShippingItem, ShippingQuote } from "./shipping";
@@ -24,6 +25,8 @@ import type { ShippingItem, ShippingQuote } from "./shipping";
 export interface OrderDeps {
   quoteShipping: (cep: string, itens: ShippingItem[]) => Promise<ShippingQuote[]>;
   createCharge: (request: ChargeRequest) => Promise<Charge>;
+  /** Avisa a cliente (e-mail); um erro aqui não afeta o pedido. */
+  notify?: NotifyOrder;
 }
 
 const text = (max: number) => z.string().trim().max(max);
@@ -257,6 +260,8 @@ export async function createOrder(db: Database, raw: unknown, deps: OrderDeps): 
       throw new OrderError("Não conseguimos iniciar o pagamento. Tente de novo em instantes.");
     }
 
+    // Aprovado na hora: o primeiro e-mail já diz que o pagamento está confirmado
+    safeNotify(deps.notify, "pedido_recebido", pedidoId);
     return { ok: true, numero, token };
   } catch (error) {
     if (error instanceof OrderError) return { ok: false, error: error.message };
@@ -311,6 +316,7 @@ export function applyPaymentUpdate(
   db: Database,
   pagamentoId: string,
   status: "aprovado" | "recusado" | "expirado",
+  notify?: NotifyOrder,
 ): "ok" | "pedido_nao_encontrado" | "ignorado" {
   const pedido = db.select().from(pedidos).where(eq(pedidos.pagamentoId, pagamentoId)).get();
   if (!pedido) return "pedido_nao_encontrado";
@@ -327,7 +333,10 @@ export function applyPaymentUpdate(
       .set({ pagamentoStatus: "aprovado", status: liberaArte ? "aguardando_arte" : pedido.status, atualizadoEm: new Date() })
       .where(eq(pedidos.id, pedido.id))
       .run();
-    if (liberaArte) logStatus(db, pedido.id, "aguardando_arte", "Pagamento");
+    if (liberaArte) {
+      logStatus(db, pedido.id, "aguardando_arte", "Pagamento");
+      safeNotify(notify, "pagamento_confirmado", pedido.id);
+    }
     return "ok";
   }
   // Recusa ou expiração só cancela enquanto o pagamento não foi aprovado

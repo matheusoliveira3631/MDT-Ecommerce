@@ -5,6 +5,7 @@ import { deleteCoupon, saveCoupon, type CouponSaveResult } from "@/server/admin-
 import { cancelOrderAdmin, updateOrderStatus, type OrderActionResult } from "@/server/admin-orders";
 import { AccessDeniedError, requireAdmin, type SessionUser } from "@/server/auth";
 import { db } from "@/server/db";
+import { notifyOrder } from "@/server/notify";
 import {
   deleteCategory,
   deleteProduct,
@@ -100,7 +101,7 @@ export async function saveSeasonalCollectionsAction(input: unknown): Promise<Set
 
 /** Avança (ou corrige) o status de um pedido pago; o histórico guarda quem mudou. */
 export async function updateOrderStatusAction(input: unknown): Promise<OrderActionResult> {
-  const result = await guarded(async (user) => updateOrderStatus(db, input, user.nome));
+  const result = await guarded(async (user) => updateOrderStatus(db, input, user.nome, notifyOrder));
   return orderResult(result);
 }
 
