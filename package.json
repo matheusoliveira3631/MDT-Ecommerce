@@ -16,7 +16,8 @@
     "pedidos:expirar": "tsx scripts/expirar-pedidos.ts",
     "s3:limpar": "tsx scripts/limpar-arquivos.ts",
     "s3:testar": "tsx scripts/testar-s3.ts",
-    "email:testar": "tsx scripts/testar-email.ts"
+    "email:testar": "tsx scripts/testar-email.ts",
+    "asaas:testar": "tsx scripts/testar-asaas.ts"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1159.0",

@@ -1,7 +1,7 @@
 import path from "node:path";
 import { expect, test } from "@playwright/test";
-import { TEST_USERS } from "../../playwright.config";
-import { addToCart, asNewVisitor, cartLabel, fillIdentification, loginAs, sendPaymentWebhook } from "./helpers";
+import { TEST_USERS, TEST_WEBHOOK_TOKEN } from "../../playwright.config";
+import { addToCart, asaasCharge, asNewVisitor, cartLabel, fillIdentification, loginAs, placeOrder, sendPaymentWebhook } from "./helpers";
 
 test("sem itens, o checkout volta para a sacola", async ({ page }) => {
   await page.goto("/checkout/pagamento");
@@ -33,7 +33,7 @@ test("compra completa: identificação, pagamento e confirmação", async ({ pag
   await expect(page).toHaveURL(/\/checkout\/pagamento$/);
   await expect(page.getByText("Rua das Flores, 10")).toBeVisible();
   await page.getByText("Cartão de crédito", { exact: true }).click();
-  await expect(page.getByText("Campos seguros do cartão")).toBeVisible();
+  await expect(page.getByText("Página segura do Asaas")).toBeVisible();
   await page.getByText("Pix", { exact: true }).click();
 
   await page.getByRole("button", { name: "Finalizar pedido" }).click();
@@ -47,6 +47,10 @@ test("compra completa: identificação, pagamento e confirmação", async ({ pag
   const numero = (await heading.textContent())!.match(/MT\d{5}/)![0];
   // Pix: 20 × R$ 5,00 (preço do Pix) + frete R$ 25,90, calculado no servidor
   await expect(page.getByText("Pague R$ 125,90")).toBeVisible();
+  await expect(page.getByRole("img", { name: "QR Code do Pix" })).toHaveJSProperty("naturalWidth", 1);
+  await expect(page.getByLabel("Pix copia e cola")).toHaveValue(/^00020126pix-pay_teste/);
+  await expect(page.getByText("Loja em modo de teste")).toBeVisible();
+  expect(await asaasCharge(page.request, numero)).toMatchObject({ value: 125.9, billingType: "PIX", externalReference: numero });
   await expect(page.locator("[aria-current=step]")).toContainText("Pedido recebido");
   await page.getByRole("button", { name: "Copiar" }).click();
   await expect(page.getByText("Código copiado")).toBeVisible();
@@ -55,11 +59,12 @@ test("compra completa: identificação, pagamento e confirmação", async ({ pag
   expect((await page.request.get(`/checkout/confirmacao?pedido=${numero}`)).status()).toBe(404);
   expect((await page.request.get(`/checkout/confirmacao?pedido=${numero}&token=errado`)).status()).toBe(404);
 
-  // Webhook do gateway: assinatura inválida é recusada; a válida confirma o pagamento
-  expect((await sendPaymentWebhook(page.request, numero, "aprovado", "00")).status()).toBe(401);
-  expect((await sendPaymentWebhook(page.request, numero, "aprovado")).status()).toBe(200);
+  // Webhook do Asaas: token inválido é recusado; o válido confirma o pagamento
+  expect((await sendPaymentWebhook(page.request, numero, "PAYMENT_RECEIVED", { token: "errado" })).status()).toBe(401);
+  expect((await sendPaymentWebhook(page.request, numero, "PAYMENT_RECEIVED")).status()).toBe(200);
 
-  await page.reload();
+  // A página confere sozinha a cada 10 segundos, sem recarregar
+  await expect(page.getByText("Pagamento confirmado. Obrigada!")).toBeVisible({ timeout: 20_000 });
   await expect(heading).toHaveText(/^Pedido MT\d{5} recebido$/);
   await expect(page.locator("[aria-current=step]")).toContainText("Pagamento confirmado");
   await expect(page.getByText("Pagamento confirmado. Obrigada!")).toBeVisible();
@@ -117,4 +122,39 @@ test("a imagem de referência vai com o pedido e só quem tem o link do pedido v
   await loginAs(admin, TEST_USERS.admin, `/admin/pedidos/${numero}`);
   await expect(admin.getByRole("img", { name: "Referência enviada pela cliente: foto-lilas.png" })).toBeVisible();
   await adminContext.close();
+});
+
+test("cartão paga na página do Asaas; vencido cancela o pedido e encerra a cobrança", async ({ page }) => {
+  const { numero, url } = await placeOrder(page, "Alice", undefined, "Cartão de crédito");
+  await expect(page.getByRole("link", { name: "Pagar com cartão" })).toHaveAttribute("href", /^https:\/\/sandbox\.asaas\.com\/i\/pay_/);
+  expect(await asaasCharge(page.request, numero)).toMatchObject({ value: 135.9, billingType: "CREDIT_CARD", deleted: false });
+
+  expect((await sendPaymentWebhook(page.request, numero, "PAYMENT_OVERDUE", { billingType: "CREDIT_CARD" })).status()).toBe(200);
+  await page.goto(url);
+  await expect(page.getByText("Este pedido foi cancelado.")).toBeVisible();
+  await expect.poll(async () => (await asaasCharge(page.request, numero)).deleted).toBe(true);
+});
+
+test("boleto mostra a linha digitável e o PDF, e vencer não cancela na hora", async ({ page }) => {
+  const { numero, url } = await placeOrder(page, "Bento", undefined, "Boleto");
+  await expect(page.getByLabel("Linha digitável")).toHaveValue(/^\d{47}$/);
+  await expect(page.getByRole("link", { name: "Abrir o boleto" })).toHaveAttribute("href", /\/b\/pdf\/pay_/);
+
+  // Pago no último dia: o Asaas avisa o vencimento antes da confirmação
+  await sendPaymentWebhook(page.request, numero, "PAYMENT_OVERDUE", { billingType: "BOLETO" });
+  await sendPaymentWebhook(page.request, numero, "PAYMENT_CONFIRMED", { billingType: "BOLETO" });
+  await page.goto(url);
+  await expect(page.getByText("Pagamento confirmado. Obrigada!")).toBeVisible();
+
+  await sendPaymentWebhook(page.request, numero, "PAYMENT_REFUNDED", { billingType: "BOLETO" });
+  await page.reload();
+  await expect(page.getByText("O valor pago foi estornado.")).toBeVisible();
+});
+
+test("webhook responde 200 ao que não é da loja, para o Asaas não pausar a fila", async ({ request }) => {
+  const headers = { "asaas-access-token": TEST_WEBHOOK_TOKEN };
+  const enviar = (data: unknown) => request.post("/api/pagamentos/webhook", { data, headers });
+  expect((await enviar({ event: "PAYMENT_RECEIVED", payment: { id: "pay_de_outra_venda" } })).status()).toBe(200);
+  expect((await enviar({ event: "TRANSFER_CREATED", transfer: { id: "1" } })).status()).toBe(200);
+  expect((await enviar("não é json")).status()).toBe(400);
 });

@@ -190,6 +190,27 @@ export function cancelOrderAdmin(db: Database, raw: unknown, autor: string): Ord
     : { ok: false, error: "O pedido já está cancelado." };
 }
 
+/** Cancela e encerra a cobrança pendente, para a cliente não pagar um pedido cancelado. */
+export async function cancelOrderAndCharge(
+  db: Database,
+  raw: unknown,
+  autor: string,
+  closeCharge: (pagamentoId: string) => Promise<"encerrada" | "paga">,
+): Promise<OrderActionResult> {
+  const result = cancelOrderAdmin(db, raw, autor);
+  if (!result.ok) return result;
+  const pedido = db.select().from(pedidos).where(eq(pedidos.numero, cancelSchema.parse(raw).numero)).get();
+  if (!pedido?.pagamentoId || pedido.pagamentoStatus !== "pendente") return result;
+  try {
+    // "paga": o aviso do Asaas registra o pagamento e pede o reembolso
+    await closeCharge(pedido.pagamentoId);
+  } catch (error) {
+    console.error(`Cobrança ${pedido.pagamentoId} não foi encerrada`, error);
+    logStatus(db, pedido.id, "cancelado", "Pagamento", "A cobrança não foi encerrada: exclua no painel do Asaas para a cliente não pagar.");
+  }
+  return result;
+}
+
 /** WhatsApp da cliente com DDI do Brasil, para o link do wa.me. */
 export function customerWhatsappDigits(whatsapp: string): string {
   const digits = whatsapp.replace(/\D/g, "");

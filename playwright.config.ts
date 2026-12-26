@@ -6,7 +6,10 @@ export const TEST_DATA = "./data/test";
 /** Servidor SMTP de mentira (tests/smtp-de-teste.ts): nenhum e-mail sai de verdade. */
 const SMTP_PORT = PORT + 25;
 export const TEST_EMAILS = `${TEST_DATA}/emails`;
-export const TEST_WEBHOOK_SECRET = "segredo-do-webhook-de-teste";
+/** Asaas de mentira (tests/asaas-de-teste.ts): nenhuma cobrança sai de verdade. */
+const ASAAS_PORT = PORT + 26;
+export const TEST_ASAAS_URL = `http://127.0.0.1:${ASAAS_PORT}`;
+export const TEST_WEBHOOK_TOKEN = "token-do-webhook-de-teste-com-32-caracteres";
 /** Usuários criados no banco de testes antes de subir o servidor. */
 export const TEST_USERS = {
   admin: { email: "admin@teste.com", senha: "senha-do-admin-123" },
@@ -65,7 +68,10 @@ export default defineConfig({
         S3_BUCKET: "",
         // Integrações simuladas com valores, para o pedido poder ser fechado
         FRETE_SIMULADO: "PAC:2590:8,SEDEX:4590:3",
-        PAGAMENTO_WEBHOOK_SECRET: TEST_WEBHOOK_SECRET,
+        ASAAS_API_KEY: "aact_hmlg_teste",
+        ASAAS_AMBIENTE: "sandbox",
+        ASAAS_API_URL: TEST_ASAAS_URL,
+        ASAAS_WEBHOOK_TOKEN: TEST_WEBHOOK_TOKEN,
         SMTP_HOST: "127.0.0.1",
         SMTP_PORT: String(SMTP_PORT),
         SMTP_USER: "loja@teste.com",
@@ -76,6 +82,11 @@ export default defineConfig({
     {
       command: `npx tsx tests/smtp-de-teste.ts ${SMTP_PORT} ${TEST_EMAILS}`,
       port: SMTP_PORT,
+      reuseExistingServer: !process.env.CI,
+    },
+    {
+      command: `npx tsx tests/asaas-de-teste.ts ${ASAAS_PORT}`,
+      url: TEST_ASAAS_URL,
       reuseExistingServer: !process.env.CI,
     },
   ],

@@ -24,7 +24,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 
 const reais = (cents: number) => formatPrice(cents / 100);
 
-const PAGAMENTO_STATUS = { pendente: "Pendente", aprovado: "Aprovado", recusado: "Recusado", expirado: "Expirado" } as const;
+const PAGAMENTO_STATUS = { pendente: "Pendente", aprovado: "Aprovado", recusado: "Recusado", expirado: "Expirado", estornado: "Estornado" } as const;
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   const id = `secao-${title.toLowerCase().replace(/\W+/g, "-")}`;

@@ -17,6 +17,7 @@ test("privacidade identifica a controladora e o contato", () => {
   const texto = JSON.stringify(pages.find((p) => p.slug === "privacidade"));
   expect(texto).toContain("54.179.951/0001-07");
   expect(texto).toContain("mimosdatatimococa@gmail.com");
+  expect(texto).toContain("Asaas");
 });
 
 test("termos trazem razão social, CNPJ e endereço", () => {

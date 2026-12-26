@@ -29,7 +29,7 @@ test("admin acompanha o pedido pago até o envio e a cliente vê o rastreio", as
   const whatsapp = admin.getByRole("link", { name: "Abrir conversa" });
   await expect(whatsapp).toHaveAttribute("href", /^https:\/\/wa\.me\/5535999998888\?text=/);
 
-  expect((await sendPaymentWebhook(page.request, numero, "aprovado")).status()).toBe(200);
+  expect((await sendPaymentWebhook(page.request, numero, "PAYMENT_RECEIVED")).status()).toBe(200);
   await emailWithSubject(`Pagamento do pedido ${numero} confirmado`);
   await admin.reload();
   await expect(admin.getByRole("navigation", { name: "Painel" }).getByRole("link", { name: /Pedidos/ })).toContainText(
@@ -82,7 +82,7 @@ test("admin cancela um pedido não pago e o motivo fica no histórico", async ({
   );
 
   // Pagamento que chega depois do cancelamento não ressuscita o pedido
-  expect((await sendPaymentWebhook(page.request, numero, "aprovado")).status()).toBe(200);
+  expect((await sendPaymentWebhook(page.request, numero, "PAYMENT_RECEIVED")).status()).toBe(200);
   await page.goto(url);
   await expect(page.getByText("Próximos passos")).toHaveCount(0);
   await expect(page.getByText("Este pedido foi cancelado. O valor pago é devolvido pela mesma forma de pagamento.")).toBeVisible();

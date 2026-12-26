@@ -13,7 +13,7 @@ import { checkCoupon } from "./coupons";
 import { safeNotify, type NotifyOrder } from "./order-emails";
 import { activeCartTiers } from "./promotions";
 import { paymentDeadline } from "./payment-deadline";
-import type { Charge, ChargeRequest } from "./payments";
+import { isManualCharge, type Charge, type ChargeRequest } from "./payments";
 import type { ShippingItem, ShippingQuote } from "./shipping";
 
 /*
@@ -290,7 +290,7 @@ export function cancelOrder(
     autor,
     nota,
     sePendente = false,
-  }: { pagamentoStatus?: "recusado" | "expirado"; autor: string; nota?: string; sePendente?: boolean },
+  }: { pagamentoStatus?: "recusado" | "expirado" | "estornado"; autor: string; nota?: string; sePendente?: boolean },
 ): boolean {
   return db.transaction((tx) => {
     const pedido = tx.select().from(pedidos).where(eq(pedidos.id, pedidoId)).get();
@@ -325,17 +325,30 @@ export function cancelOrder(
 export function applyPaymentUpdate(
   db: Database,
   pagamentoId: string,
-  status: "aprovado" | "recusado" | "expirado",
+  status: "aprovado" | "recusado" | "expirado" | "estornado",
   notify?: NotifyOrder,
 ): "ok" | "pedido_nao_encontrado" | "ignorado" {
   const pedido = db.select().from(pedidos).where(eq(pedidos.pagamentoId, pagamentoId)).get();
   if (!pedido) return "pedido_nao_encontrado";
+  // Depois do estorno, um aviso antigo repetido não muda mais nada
+  if (pedido.pagamentoStatus === "estornado") return "ignorado";
+  if (status === "estornado") {
+    const cancelado =
+      pedido.status !== "enviado" &&
+      cancelOrder(db, pedido.id, { pagamentoStatus: "estornado", autor: "Pagamento", nota: "Pagamento estornado." });
+    if (!cancelado) {
+      // Já cancelado ou já enviado: o status fica, e o painel mostra o estorno
+      db.update(pedidos).set({ pagamentoStatus: "estornado", atualizadoEm: new Date() }).where(eq(pedidos.id, pedido.id)).run();
+      logStatus(db, pedido.id, pedido.status, "Pagamento", "Pagamento estornado.");
+    }
+    return "ok";
+  }
   if (status === "aprovado") {
     if (pedido.status === "cancelado") {
       // Pagou depois do cancelamento: o pedido não volta, mas o painel precisa ver para reembolsar
       if (pedido.pagamentoStatus === "aprovado") return "ignorado";
       db.update(pedidos).set({ pagamentoStatus: "aprovado", atualizadoEm: new Date() }).where(eq(pedidos.id, pedido.id)).run();
-      logStatus(db, pedido.id, "cancelado", "Pagamento", "Pagamento aprovado depois do cancelamento: faça o reembolso no gateway.");
+      logStatus(db, pedido.id, "cancelado", "Pagamento", "Pagamento aprovado depois do cancelamento: faça o reembolso no Asaas.");
       return "ignorado";
     }
     const liberaArte = pedido.status === "aguardando_pagamento";
@@ -373,7 +386,14 @@ export function getOrderForCustomer(db: Database, numero: string, token: string)
     status: pedido.status,
     criadoEm: pedido.criadoEm.toISOString(),
     cliente: { nome: pedido.clienteNome, email: pedido.clienteEmail, whatsapp: pedido.clienteWhatsapp },
-    pagamento: { metodo: pedido.pagamentoMetodo, status: pedido.pagamentoStatus, instrucoes: pedido.pagamentoInstrucoes ?? {} },
+    pagamento: {
+      metodo: pedido.pagamentoMetodo,
+      status: pedido.pagamentoStatus,
+      // Pedidos de antes do Asaas têm dados de exemplo, que não servem para pagar
+      instrucoes: (!isManualCharge(pedido.pagamentoId) && pedido.pagamentoInstrucoes) || {},
+      expiraEm: pedido.pagamentoExpiraEm?.toISOString() ?? null,
+      vencido: pedido.pagamentoExpiraEm != null && pedido.pagamentoExpiraEm < new Date(),
+    },
     itens: itens.map((i) => ({
       nome: i.produtoNome,
       quantidade: i.quantidade,

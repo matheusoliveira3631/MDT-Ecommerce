@@ -2,6 +2,7 @@ import { expect, test } from "@playwright/test";
 import { eq } from "drizzle-orm";
 import {
   cancelOrderAdmin,
+  cancelOrderAndCharge,
   countOrdersByStatus,
   customerWhatsappDigits,
   getOrderAdmin,
@@ -109,7 +110,7 @@ test("cancelar pelo painel devolve o estoque uma vez e trava o pedido", async ()
 
   const pedido = db.select().from(pedidos).get()!;
   expect(pedido.status).toBe("cancelado");
-  // O pagamento continua aprovado: o reembolso é feito no gateway
+  // O pagamento continua aprovado: o reembolso é feito no painel do Asaas
   expect(pedido.pagamentoStatus).toBe("aprovado");
   expect(updateOrderStatus(db, { numero, status: "em_producao" }, "Tati").ok).toBe(false);
   expect(getOrderAdmin(db, numero)!.historico[0]).toMatchObject({ status: "cancelado", autor: "Tati", nota: "Cliente desistiu" });
@@ -160,4 +161,20 @@ test("lista filtra por status e busca por número, nome ou e-mail", async () => 
 test("WhatsApp da cliente ganha o DDI do Brasil", () => {
   expect(customerWhatsappDigits("(35) 99999-8888")).toBe("5535999998888");
   expect(customerWhatsappDigits("+55 35 99999-8888")).toBe("5535999998888");
+});
+
+test("cancelar encerra a cobrança pendente; se não der, o histórico avisa", async () => {
+  const encerradas: string[] = [];
+  const a = await novoPedido();
+  expect(await cancelOrderAndCharge(db, { numero: a.numero, motivo: "Desistiu" }, "Tati", async (id) => (encerradas.push(id), "encerrada"))).toEqual({ ok: true });
+  expect(encerradas).toEqual([a.pagamentoId]);
+
+  const b = await novoPedido();
+  expect(await cancelOrderAndCharge(db, { numero: b.numero, motivo: "Desistiu" }, "Tati", () => Promise.reject(new Error("fora do ar")))).toEqual({ ok: true });
+  expect(getOrderAdmin(db, b.numero)!.historico[0].nota).toContain("exclua no painel do Asaas");
+
+  // Pago: a cobrança fica, e o reembolso é feito no painel do Asaas
+  const c = await pedidoPago();
+  await cancelOrderAndCharge(db, { numero: c.numero, motivo: "Desistiu" }, "Tati", async (id) => (encerradas.push(id), "encerrada"));
+  expect(encerradas).toHaveLength(1);
 });

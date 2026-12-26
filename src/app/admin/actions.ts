@@ -2,10 +2,11 @@
 
 import { revalidatePath } from "next/cache";
 import { deleteCoupon, saveCoupon, type CouponSaveResult } from "@/server/admin-coupons";
-import { cancelOrderAdmin, updateOrderStatus, type OrderActionResult } from "@/server/admin-orders";
+import { cancelOrderAndCharge, updateOrderStatus, type OrderActionResult } from "@/server/admin-orders";
 import { AccessDeniedError, requireAdmin, type SessionUser } from "@/server/auth";
 import { db } from "@/server/db";
 import { notifyOrder } from "@/server/notify";
+import { closeCharge } from "@/server/payments";
 import {
   deleteCategory,
   deleteProduct,
@@ -105,9 +106,9 @@ export async function updateOrderStatusAction(input: unknown): Promise<OrderActi
   return orderResult(result);
 }
 
-/** Cancela o pedido e devolve o estoque (o reembolso, se houver, é feito no gateway). */
+/** Cancela o pedido, devolve o estoque e encerra a cobrança pendente (o reembolso, se houver, é feito no painel do Asaas). */
 export async function cancelOrderAction(input: unknown): Promise<OrderActionResult> {
-  const result = await guarded(async (user) => cancelOrderAdmin(db, input, user.nome));
+  const result = await guarded(async (user) => cancelOrderAndCharge(db, input, user.nome, closeCharge));
   return orderResult(result);
 }
 

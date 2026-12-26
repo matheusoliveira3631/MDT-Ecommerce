@@ -42,7 +42,15 @@ export interface OrderView {
   status: OrderStatus;
   criadoEm: string;
   cliente: { nome: string; email: string; whatsapp: string };
-  pagamento: { metodo: PaymentMethod; status: "pendente" | "aprovado" | "recusado" | "expirado"; instrucoes: Record<string, string> };
+  pagamento: {
+    metodo: PaymentMethod;
+    status: "pendente" | "aprovado" | "recusado" | "expirado" | "estornado";
+    /** pixCopiaECola, pixQrCode (PNG em base64), linhaDigitavel, boletoUrl, faturaUrl e teste; vazio quando o pagamento é combinado pelo WhatsApp. */
+    instrucoes: Record<string, string>;
+    /** Até quando dá para pagar (ISO). */
+    expiraEm: string | null;
+    vencido: boolean;
+  };
   itens: Array<{
     nome: string;
     quantidade: number;
