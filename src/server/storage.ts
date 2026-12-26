@@ -4,7 +4,7 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import { DeleteObjectCommand, GetObjectCommand, PutObjectCommand, S3Client } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
-import { REFERENCE_PATTERN } from "@/lib/uploads";
+import { KEY_PATTERN, REFERENCE_PATTERN } from "@/lib/uploads";
 
 /*
  * Armazenamento das fotos. Com S3_BUCKET definido usa o S3 (upload direto do
@@ -16,8 +16,7 @@ export const IMAGE_TYPES = { "image/jpeg": "jpg", "image/png": "png", "image/web
 export type ImageType = keyof typeof IMAGE_TYPES;
 export const MAX_IMAGE_BYTES = 8 * 1024 * 1024;
 
-/** Chaves válidas: "produtos/<uuid>.jpg" (ou categorias/, loja/). Bloqueia "../" e afins. */
-export const KEY_PATTERN = /^(produtos|categorias|loja)\/[0-9a-f-]{36}\.(jpg|png|webp)$/;
+export { KEY_PATTERN };
 
 export const UPLOAD_FOLDERS = ["produtos", "categorias", "loja"] as const;
 export type UploadFolder = (typeof UPLOAD_FOLDERS)[number];

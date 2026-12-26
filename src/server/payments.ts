@@ -19,19 +19,34 @@ export interface Charge {
   status: "pendente" | "aprovado";
   /** O que a cliente precisa para pagar (Pix copia e cola, linha do boleto...). */
   instrucoes: Record<string, string>;
+  /** Vencimento real no gateway; omitido, vale o prazo de payment-deadline.ts; `null`, o pedido não expira sozinho. */
+  expiraEm?: Date | null;
 }
 
 export async function createCharge(request: ChargeRequest): Promise<Charge> {
   void request.valorCentavos;
+  // Ninguém consegue pagar uma cobrança simulada: o pedido não pode ser cancelado por isso
+  const expiraEm = null;
   const id = `sim_${randomUUID()}`;
   if (request.metodo === "pix") {
-    return { id, status: "pendente", instrucoes: { pixCopiaECola: "[código Pix copia e cola]" } };
+    return { id, status: "pendente", instrucoes: { pixCopiaECola: "[código Pix copia e cola]" }, expiraEm };
   }
   if (request.metodo === "boleto") {
-    return { id, status: "pendente", instrucoes: { linhaDigitavel: "[linha digitável do boleto]" } };
+    return { id, status: "pendente", instrucoes: { linhaDigitavel: "[linha digitável do boleto]" }, expiraEm };
   }
   // Cartão: os dados vêm dos campos seguros do gateway; aqui fica pendente até a confirmação
-  return { id, status: "pendente", instrucoes: {} };
+  return { id, status: "pendente", instrucoes: {}, expiraEm };
+}
+
+/**
+ * Encerra uma cobrança vencida, antes de o pedido ser cancelado: assim ninguém
+ * paga por um pedido que não existe mais. "paga" impede o cancelamento. Se o
+ * gateway não responder, lance o erro: o pedido fica para a próxima rodada.
+ */
+export async function closeCharge(pagamentoId: string): Promise<"encerrada" | "paga"> {
+  // Cobrança simulada: não há o que encerrar
+  void pagamentoId;
+  return "encerrada";
 }
 
 /** Assinatura HMAC-SHA256 (hex) do corpo cru, como o webhook espera receber. */

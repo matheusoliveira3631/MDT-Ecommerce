@@ -1,0 +1,11 @@
+# /etc/systemd/system/mimos-expirar-pedidos.timer
+[Unit]
+Description=Mimos da Tati: expirar pedidos não pagos (de hora em hora)
+
+[Timer]
+OnCalendar=*-*-* *:10:00 UTC
+# Se o servidor estava desligado na hora, roda ao ligar
+Persistent=true
+
+[Install]
+WantedBy=timers.target

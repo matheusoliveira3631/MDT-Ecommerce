@@ -1,0 +1,11 @@
+# /etc/systemd/system/mimos-limpar-arquivos.timer
+[Unit]
+Description=Mimos da Tati: fotos sem uso (domingo, 4h de Brasília)
+
+[Timer]
+OnCalendar=Sun *-*-* 07:00:00 UTC
+# Se o servidor estava desligado na hora, roda ao ligar
+Persistent=true
+
+[Install]
+WantedBy=timers.target
