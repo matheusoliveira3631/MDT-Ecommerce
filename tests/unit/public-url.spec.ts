@@ -49,3 +49,10 @@ test("middleware deixa passar quem tem o cookie de sessão", () => {
   expect(response.headers.get("location")).toBeNull();
   expect(response.headers.get("x-middleware-next")).toBe("1");
 });
+
+test("middleware só exige sessão no /admin", () => {
+  const request = new NextRequest("https://localhost:3000/sacola", { method: "POST", headers: { "next-action": "abc" } });
+  const response = middleware(request);
+  expect(response.headers.get("location")).toBeNull();
+  expect(response.headers.get("x-middleware-next")).toBe("1");
+});

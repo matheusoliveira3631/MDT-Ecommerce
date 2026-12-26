@@ -92,7 +92,7 @@ export function OrderActions({ numero, status, proximos, rastreio, pago, podeCan
           {novo === "enviado" && (
             <TextField
               label="Código de rastreio"
-              hint="Aparece para a cliente na página do pedido."
+              hint="Vai no e-mail de envio e aparece na página do pedido."
               value={codigo}
               maxLength={40}
               autoCapitalize="characters"

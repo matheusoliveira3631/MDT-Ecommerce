@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
 import { db } from "@/server/db";
+import { notifyOrder } from "@/server/notify";
 import { applyPaymentUpdate } from "@/server/orders";
 import { verifyWebhookSignature } from "@/server/payments";
 
@@ -31,7 +32,7 @@ export async function POST(request: NextRequest) {
   }
   if (!parsed.success) return NextResponse.json({ erro: "Corpo inválido." }, { status: 400 });
 
-  const result = applyPaymentUpdate(db, parsed.data.pagamentoId, parsed.data.status);
+  const result = applyPaymentUpdate(db, parsed.data.pagamentoId, parsed.data.status, notifyOrder);
   if (result === "pedido_nao_encontrado") return NextResponse.json({ erro: "Pagamento desconhecido." }, { status: 404 });
   return NextResponse.json({ ok: true, resultado: result });
 }

@@ -92,3 +92,15 @@ test("/admin sem sessão redireciona para /entrar no host público", async ({ re
   expect(response.status()).toBe(307);
   expect(response.headers()["location"]).toBe("https://www.mimosdathaty.com.br/entrar?voltar=%2Fadmin");
 });
+
+for (const rota of ["/", "/sacola", "/admin"]) {
+  test(`Server Action inválida em ${rota} recebe 404, não erro 500`, async ({ request }) => {
+    const response = await request.post(rota, {
+      headers: { "next-action": "x", "content-type": "application/x-www-form-urlencoded" },
+      data: "a=b",
+      maxRedirects: 0,
+    });
+    expect(response.status()).toBe(404);
+    expect(await response.text()).toBe("Server action not found.");
+  });
+}

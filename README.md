@@ -23,6 +23,7 @@ npm run test:unit                 # só os testes unitários
 ```
 
 - `tests/unit`: formatação, preço digitado, slug, máscaras e CPF, totais (centavos, Pix, cupom), busca, ordenação o fechamento do pedido no servidor (banco em memória: preço do banco, estoque, idempotência, falha do gateway, webhook) e as regras de status do painel.
+- Os e-mails dos testes caem num servidor SMTP local (`tests/smtp-de-teste.ts`), que grava cada um em `data/test/emails`.
 - `tests/e2e`: navegação, produto, sacola, checkout, favoritos, mobile (390px), painel admin (acesso, cadastro com fotos, exclusão, pedidos do pagamento ao envio e cancelamento) e acessibilidade (axe, WCAG 2.1 AA). Os testes usam um banco próprio em `data/test`, com um admin e uma cliente de teste; cada compra simula um IP diferente, por causa do limite de pedidos por IP.
 
 ## Implantação no EC2
@@ -92,6 +93,14 @@ O navegador manda só intenções (produtos, quantidades, personalização, ende
 4. cria a cobrança no gateway com o valor calculado aqui. Se a cobrança falhar, o pedido é cancelado e o estoque volta.
 
 Uma chave de idempotência por tentativa evita pedido duplicado (duplo clique, rede instável). A confirmação (`/checkout/confirmacao?pedido=…&token=…`) é montada no servidor e exige o token do pedido. O gateway avisa o resultado em `POST /api/pagamentos/webhook`, assinado com `PAGAMENTO_WEBHOOK_SECRET`; aprovado libera a arte, recusado ou expirado cancela e devolve o estoque (uma vez só).
+
+### E-mails
+
+Por SMTP, com nodemailer (`src/server/mailer.ts`); os textos ficam em `src/server/email-templates.ts`. A cliente recebe: pedido recebido (com o link da confirmação), pagamento confirmado, arte enviada e pedido enviado (com o rastreio, e de novo se o código for preenchido ou trocado depois). Na retirada em Mococa, o último vira "pronto para retirada". O e-mail de recuperação de senha está pronto (`passwordResetEmail`), à espera do fluxo.
+
+O envio acontece depois da resposta, com até 3 tentativas, e nunca derruba o pedido, o webhook nem o painel. O que não sair aparece no histórico do pedido, para avisar a cliente pelo WhatsApp. Se a loja reiniciar no meio das tentativas, aquele e-mail se perde. Cada link usa `NEXT_PUBLIC_SITE_URL`.
+
+Para ligar com o Gmail: ative a verificação em duas etapas na conta da loja, crie uma senha de app em https://myaccount.google.com/apppasswords e preencha no `.env.production` do servidor `SMTP_HOST=smtp.gmail.com`, `SMTP_PORT=465`, `SMTP_USER` e `SMTP_PASS`. Depois, `npm run email:testar -- voce@email.com` envia um e-mail de teste, e `sudo systemctl restart mimos` liga os envios.
 
 ### Imagem de referência
 
