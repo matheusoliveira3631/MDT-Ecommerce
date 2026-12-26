@@ -67,9 +67,17 @@ Para conferir o S3 (credencial, permissão de gravar, leitura pública e CORS), 
 
 ### 3. Backup do banco (Litestream)
 
-Instale o Litestream (pacote `.deb` em https://litestream.io/install/), copie `deploy/litestream.yml` para `/etc/litestream.yml` e `deploy/litestream.service` para `/etc/systemd/system/`, e rode `sudo systemctl enable --now litestream`.
+Instale o Litestream 0.5 ou mais novo (pacote `.deb` em https://litestream.io/install/). Depois copie `deploy/litestream.yml` para `/etc/litestream.yml` e `deploy/litestream.service` para `/etc/systemd/system/`, e rode `sudo systemctl daemon-reload && sudo systemctl enable --now litestream`. O histórico no S3 é de 30 dias.
 
-Para restaurar num servidor novo, antes de subir o app: `litestream restore -config /etc/litestream.yml /srv/mimos/data/loja.db`.
+Para conferir o backup, restaure num arquivo separado (o banco em uso não é tocado) e apague depois:
+
+```bash
+systemctl status litestream
+litestream restore -config /etc/litestream.yml -integrity-check full -o /tmp/loja-teste.db /srv/mimos/data/loja.db
+rm /tmp/loja-teste.db
+```
+
+Para restaurar num servidor novo, antes de subir o app e o Litestream: `litestream restore -config /etc/litestream.yml /srv/mimos/data/loja.db`.
 
 ### 4. Tarefas agendadas
 
