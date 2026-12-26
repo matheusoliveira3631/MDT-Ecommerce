@@ -16,6 +16,9 @@ export const store: StoreConfig = {
   email: "mimosdatatimococa@gmail.com",
   instagram: "mimosdatatimococa",
   cnpj: "54.179.951/0001-07",
+  nomeFantasia: "Mimos da Tati Papelaria Personalizada",
+  razaoSocial: "54.179.951 MATHEUS HENRIQUE DE OLIVEIRA",
+  endereco: "Vicente Soares, 442, Mococa/SP, CEP 13732-418",
   meiosPagamento: ["Pix", "Cartão de crédito", "Boleto"],
   referenciaMaxMB: 8,
 };

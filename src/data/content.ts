@@ -6,7 +6,7 @@ import type { StoreConfig } from "@/lib/types";
  * Mudou o que a loja coleta ou com quem compartilha? Atualize a privacidade e LEGAL_ATUALIZADO_EM.
  */
 
-const LEGAL_ATUALIZADO_EM = "25 de dezembro de 2026";
+const LEGAL_ATUALIZADO_EM = "26 de dezembro de 2026";
 
 export interface ContentSection {
   titulo: string;
@@ -229,7 +229,8 @@ export function legalPages(store: StoreConfig): ContentPage[] {
         {
           titulo: "Sobre a loja",
           paragrafos: [
-            `${store.nome} · CNPJ ${store.cnpj} · Mococa/SP. Atendimento pelo WhatsApp ${store.whatsapp.exibicao} e pelo e-mail ${store.email}.`,
+            `${store.nomeFantasia} é o nome fantasia de ${store.razaoSocial}, CNPJ ${store.cnpj}. Endereço: ${store.endereco}.`,
+            `Atendimento pelo WhatsApp ${store.whatsapp.exibicao} e pelo e-mail ${store.email}.`,
           ],
         },
         {
