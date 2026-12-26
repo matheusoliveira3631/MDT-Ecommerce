@@ -3,6 +3,7 @@
 import { headers } from "next/headers";
 import { getCurrentUser } from "@/server/auth";
 import { db } from "@/server/db";
+import { notifyOrder } from "@/server/notify";
 import { createOrder, type CreateOrderResult } from "@/server/orders";
 import { createCharge } from "@/server/payments";
 import { rateLimit } from "@/server/rate-limit";
@@ -17,5 +18,5 @@ export async function placeOrderAction(input: unknown): Promise<CreateOrderResul
   }
   const user = await getCurrentUser();
   const payload = typeof input === "object" && input ? { ...input, usuarioId: user?.id ?? null } : input;
-  return createOrder(db, payload, { quoteShipping, createCharge });
+  return createOrder(db, payload, { quoteShipping, createCharge, notify: notifyOrder });
 }

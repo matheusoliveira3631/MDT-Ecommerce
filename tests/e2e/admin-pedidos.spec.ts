@@ -1,10 +1,16 @@
 import { expect, test } from "@playwright/test";
 import { TEST_USERS } from "../../playwright.config";
-import { loginAs, placeOrder, sendPaymentWebhook } from "./helpers";
+import { emailWithSubject, loginAs, placeOrder, sendPaymentWebhook } from "./helpers";
 
 test("admin acompanha o pedido pago até o envio e a cliente vê o rastreio", async ({ page, browser }) => {
   test.setTimeout(90_000);
   const { numero, url } = await placeOrder(page, "Laura");
+
+  // O e-mail do pedido leva à mesma página de confirmação
+  const recebido = await emailWithSubject(`Pedido ${numero} recebido`);
+  expect(recebido.para).toEqual(["maria@email.com"]);
+  const { pathname, search } = new URL(url);
+  expect(recebido.texto).toContain(pathname + search);
 
   const adminContext = await browser.newContext();
   const admin = await adminContext.newPage();
@@ -24,6 +30,7 @@ test("admin acompanha o pedido pago até o envio e a cliente vê o rastreio", as
   await expect(whatsapp).toHaveAttribute("href", /^https:\/\/wa\.me\/5535999998888\?text=/);
 
   expect((await sendPaymentWebhook(page.request, numero, "aprovado")).status()).toBe(200);
+  await emailWithSubject(`Pagamento do pedido ${numero} confirmado`);
   await admin.reload();
   await expect(admin.getByRole("navigation", { name: "Painel" }).getByRole("link", { name: /Pedidos/ })).toContainText(
     "aguardando arte",
@@ -39,6 +46,7 @@ test("admin acompanha o pedido pago até o envio e a cliente vê o rastreio", as
   await expect(historico.getByRole("listitem").first()).toContainText("Arte enviada");
   await expect(historico.getByRole("listitem").first()).toContainText("Arte mandada às 10h");
   await expect(status).toHaveValue("aprovada");
+  await emailWithSubject(`A arte do pedido ${numero} está esperando o seu ok`);
 
   // Direto para enviado, com rastreio
   await status.selectOption("enviado");
@@ -46,6 +54,7 @@ test("admin acompanha o pedido pago até o envio e a cliente vê o rastreio", as
   await admin.getByRole("button", { name: "Salvar status" }).click();
   await expect(historico.getByRole("listitem").first()).toContainText("Rastreio: QB123456789BR");
   await expect(admin.getByRole("button", { name: "Cancelar pedido" })).toHaveCount(0);
+  expect((await emailWithSubject(`Pedido ${numero} enviado`)).texto).toContain("QB123456789BR");
 
   await page.goto(url);
   await expect(page.locator("[aria-current=step]")).toContainText("Enviado");

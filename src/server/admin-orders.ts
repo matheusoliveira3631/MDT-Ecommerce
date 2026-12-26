@@ -3,6 +3,7 @@ import { z } from "zod";
 import { OTHER_THEME } from "@/lib/cart";
 import type { Database } from "./db/connect";
 import { pedidoHistorico, pedidoItens, pedidos, STATUS_PEDIDO, type PedidoRow } from "./db/schema";
+import { safeNotify, type NotifyOrder, type OrderEvent } from "./order-emails";
 import { cancelOrder, logStatus } from "./orders";
 
 /*
@@ -131,12 +132,20 @@ export const updateStatusSchema = z.object({
 
 export type OrderActionResult = { ok: true } | { ok: false; error: string };
 
-export function updateOrderStatus(db: Database, raw: unknown, autor: string): OrderActionResult {
+/** O que a mudança avisa por e-mail: arte enviada e envio (de novo se o rastreio chegar ou mudar depois). */
+function eventOf(antes: PedidoRow, status: StatusPedido, codigo: string | null): OrderEvent | null {
+  if (status === "arte_enviada" && antes.status !== "arte_enviada") return "arte_enviada";
+  if (status === "enviado" && (antes.status !== "enviado" || codigo !== antes.codigoRastreio)) return "pedido_enviado";
+  return null;
+}
+
+export function updateOrderStatus(db: Database, raw: unknown, autor: string, notify?: NotifyOrder): OrderActionResult {
   const parsed = updateStatusSchema.safeParse(raw);
   if (!parsed.success) return { ok: false, error: parsed.error.issues[0]?.message ?? "Confira os dados." };
   const { numero, status, rastreio, nota } = parsed.data;
 
-  return db.transaction((tx) => {
+  const avisos: Array<{ evento: OrderEvent; pedidoId: number }> = [];
+  const result = db.transaction((tx): OrderActionResult => {
     const pedido = tx.select().from(pedidos).where(eq(pedidos.numero, numero)).get();
     if (!pedido) return { ok: false as const, error: "Pedido não encontrado." };
     if (pedido.status === "cancelado") return { ok: false as const, error: "Pedido cancelado não muda mais de status." };
@@ -155,8 +164,13 @@ export function updateOrderStatus(db: Database, raw: unknown, autor: string): Or
       .filter(Boolean)
       .join(" · ");
     logStatus(tx, pedido.id, status, autor, notaFinal);
+    const evento = eventOf(pedido, status, codigo);
+    if (evento) avisos.push({ evento, pedidoId: pedido.id });
     return { ok: true as const };
   });
+  // Só depois de gravado
+  for (const { evento, pedidoId } of avisos) safeNotify(notify, evento, pedidoId);
+  return result;
 }
 
 export const cancelSchema = z.object({

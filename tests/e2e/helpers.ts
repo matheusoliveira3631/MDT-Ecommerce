@@ -1,7 +1,8 @@
 import { createHmac } from "node:crypto";
+import fs from "node:fs";
 import Database from "better-sqlite3";
 import { expect, type APIRequestContext, type Page } from "@playwright/test";
-import { TEST_DATA, TEST_WEBHOOK_SECRET } from "../../playwright.config";
+import { TEST_DATA, TEST_EMAILS, TEST_WEBHOOK_SECRET } from "../../playwright.config";
 
 export const PRODUTO = "/produto/caixa-milk-personalizada";
 
@@ -91,4 +92,25 @@ export async function placeOrder(page: Page, nome: string) {
   await expect(page).toHaveURL(/\/checkout\/confirmacao\?pedido=MT\d{5}&token=/);
   const numero = (await page.getByRole("heading", { level: 1 }).textContent())!.match(/MT\d{5}/)![0];
   return { numero, url: page.url() };
+}
+
+export interface ReceivedEmail {
+  para: string[];
+  de: string;
+  assunto: string;
+  texto: string;
+  html: string;
+}
+
+/** Espera o e-mail do pedido com este assunto chegar ao SMTP de teste; exige que seja um só. */
+export async function emailWithSubject(assunto: string): Promise<ReceivedEmail> {
+  let found: ReceivedEmail[] = [];
+  await expect(() => {
+    const files = fs.existsSync(TEST_EMAILS) ? fs.readdirSync(TEST_EMAILS).filter((f) => f.endsWith(".json")) : [];
+    found = files
+      .map((f) => JSON.parse(fs.readFileSync(`${TEST_EMAILS}/${f}`, "utf8")) as ReceivedEmail)
+      .filter((e) => e.assunto === assunto);
+    expect(found).toHaveLength(1);
+  }).toPass({ timeout: 10_000 });
+  return found[0];
 }
