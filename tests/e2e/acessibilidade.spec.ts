@@ -1,7 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 import { TEST_USERS } from "../../playwright.config";
-import { addToCart, loginAs, placeOrder } from "./helpers";
+import { addToCart, asNewVisitor, criarConta, linkDoEmail, loginAs, novoEmail, placeOrder } from "./helpers";
 
 const PAGES = [
   "/",
@@ -17,6 +17,10 @@ const PAGES = [
   "/privacidade",
   "/pagina-x",
   "/entrar",
+  "/criar-conta",
+  "/esqueci-a-senha",
+  "/nova-senha?token=vencido",
+  "/confirmar-email?token=vencido",
 ];
 
 async function scan(page: import("@playwright/test").Page) {
@@ -61,5 +65,31 @@ test("WCAG 2.1 AA sem violações: conta e painel do admin", async ({ page }) =>
     await page.goto(path);
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
     expect(await scan(page), path).toEqual([]);
+  }
+});
+
+test("WCAG 2.1 AA sem violações: conta sem confirmar e links do e-mail", async ({ page, context }) => {
+  await asNewVisitor(page);
+  const email = novoEmail();
+  await criarConta(page, email);
+  await expect(page.getByRole("heading", { name: "Confirme o seu e-mail" })).toBeVisible();
+  expect(await scan(page), "/conta").toEqual([]);
+
+  await context.clearCookies();
+  await criarConta(page, email);
+  await expect(page.getByText("Este e-mail já tem uma conta.")).toBeVisible();
+  expect(await scan(page), "/criar-conta com erro").toEqual([]);
+
+  await page.goto("/esqueci-a-senha");
+  await page.getByLabel("E-mail").fill(email);
+  await page.getByRole("button", { name: "Enviar o link" }).click();
+  await expect(page.getByText(`Se ${email} tiver uma conta`)).toBeVisible();
+  for (const [assunto, pagina] of [
+    ["Confirme o seu e-mail", "/confirmar-email"],
+    ["Crie uma nova senha", "/nova-senha"],
+  ]) {
+    await page.goto(await linkDoEmail(assunto, email, pagina));
+    await expect(page.getByRole("button", { name: /Confirmar meu e-mail|Salvar nova senha/ })).toBeVisible();
+    expect(await scan(page), pagina).toEqual([]);
   }
 });

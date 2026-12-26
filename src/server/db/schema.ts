@@ -85,8 +85,26 @@ export const usuarios = sqliteTable("usuarios", {
   nome: text("nome").notNull(),
   senhaHash: text("senha_hash").notNull(),
   papel: text("papel", { enum: ["cliente", "admin"] }).notNull().default("cliente"),
+  /** Quando provou que o e-mail é dela; só então vê os pedidos feitos sem login com ele. */
+  emailConfirmadoEm: integer("email_confirmado_em", { mode: "timestamp_ms" }),
   criadoEm: criadoEm(),
 });
+
+/** Links de uso único enviados por e-mail: confirmar o endereço ou criar uma nova senha. */
+export const tokensConta = sqliteTable(
+  "tokens_conta",
+  {
+    /** SHA-256 do token do link: o token em si nunca é guardado. */
+    id: text("id").primaryKey(),
+    usuarioId: integer("usuario_id")
+      .notNull()
+      .references(() => usuarios.id, { onDelete: "cascade" }),
+    tipo: text("tipo", { enum: ["confirmar_email", "nova_senha"] }).notNull(),
+    expiraEm: integer("expira_em", { mode: "timestamp_ms" }).notNull(),
+    criadoEm: criadoEm(),
+  },
+  (t) => [index("tokens_conta_usuario_idx").on(t.usuarioId)],
+);
 
 export const sessoes = sqliteTable(
   "sessoes",
@@ -185,7 +203,11 @@ export const pedidos = sqliteTable(
       .notNull()
       .default(sql`(unixepoch() * 1000)`),
   },
-  (t) => [index("pedidos_status_idx").on(t.status)],
+  (t) => [
+    index("pedidos_status_idx").on(t.status),
+    index("pedidos_usuario_idx").on(t.usuarioId),
+    index("pedidos_cliente_email_idx").on(t.clienteEmail),
+  ],
 );
 
 export const pedidoItens = sqliteTable(

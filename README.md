@@ -96,11 +96,21 @@ Uma chave de idempotência por tentativa evita pedido duplicado (duplo clique, r
 
 ### E-mails
 
-Por SMTP, com nodemailer (`src/server/mailer.ts`); os textos ficam em `src/server/email-templates.ts`. A cliente recebe: pedido recebido (com o link da confirmação), pagamento confirmado, arte enviada e pedido enviado (com o rastreio, e de novo se o código for preenchido ou trocado depois). Na retirada em Mococa, o último vira "pronto para retirada". O e-mail de recuperação de senha está pronto (`passwordResetEmail`), à espera do fluxo.
+Por SMTP, com nodemailer (`src/server/mailer.ts`); os textos ficam em `src/server/email-templates.ts`. A cliente recebe: pedido recebido (com o link da confirmação), pagamento confirmado, arte enviada e pedido enviado (com o rastreio, e de novo se o código for preenchido ou trocado depois). Na retirada em Mococa, o último vira "pronto para retirada". Os e-mails da conta estão em "Conta da cliente".
 
 O envio acontece depois da resposta, com até 3 tentativas, e nunca derruba o pedido, o webhook nem o painel. O que não sair aparece no histórico do pedido, para avisar a cliente pelo WhatsApp. Se a loja reiniciar no meio das tentativas, aquele e-mail se perde. Cada link usa `NEXT_PUBLIC_SITE_URL`.
 
 Para ligar com o Gmail: ative a verificação em duas etapas na conta da loja, crie uma senha de app em https://myaccount.google.com/apppasswords e preencha no `.env.production` do servidor `SMTP_HOST=smtp.gmail.com`, `SMTP_PORT=465`, `SMTP_USER` e `SMTP_PASS`. Depois, `npm run email:testar -- voce@email.com` envia um e-mail de teste, e `sudo systemctl restart mimos` liga os envios.
+
+### Conta da cliente
+
+Opcional: dá para comprar sem ela. As telas são `/criar-conta`, `/entrar`, `/esqueci-a-senha`, `/nova-senha`, `/confirmar-email` e `/conta` (Meus pedidos); as regras ficam em `src/server/accounts.ts` e as ações em `src/app/conta/actions.ts`.
+
+- **Confirmação do e-mail**: a conta funciona logo depois do cadastro, mas os pedidos feitos sem login com o mesmo e-mail só aparecem depois da confirmação. O link exige estar logada na conta ou informar a senha dela: assim, ninguém cria uma conta com o e-mail de outra pessoa e espera ela clicar.
+- **Links por e-mail**: de uso único; o de confirmar vale 48 horas e o de nova senha, 60 minutos. No banco fica só o SHA-256 do token. Abrir a página não gasta o link, só o botão.
+- **Nova senha**: derruba as sessões abertas, anula os outros links e confirma o e-mail. Vale também para as contas do painel.
+- **Limites** (em memória, por IP): cadastro, 10 por hora; login, 5 a cada 15 minutos por e-mail e 50 no total; recuperação, 10 por hora, e 3 por hora para o mesmo e-mail.
+- **Sem SMTP**: cadastro e login funcionam; a confirmação não aparece e "Esqueci a senha" manda para o WhatsApp. Quem se cadastrou nesse período confirma depois, em `/conta`.
 
 ### Imagem de referência
 
@@ -130,7 +140,6 @@ Lista com filtro por status, busca por número, nome ou e-mail e um contador de 
 
 - O status só avança depois do pagamento confirmado: Pagamento confirmado → Arte enviada → Arte aprovada → Em produção → Enviado (com código de rastreio, que aparece para a cliente). Se marcar errado, é só escolher o status certo.
 - Cancelar pede um motivo e devolve o estoque. Se o pagamento já tinha sido aprovado, o reembolso é feito no gateway; se ele chegar depois do cancelamento, o pedido continua cancelado e o histórico avisa para reembolsar.
-- A cliente logada vê os pedidos dela em `/conta`.
 
 ### Frete
 
@@ -146,6 +155,7 @@ Sem token, o frete vem de `FRETE_SIMULADO`. Nesse caso, o pedido só fecha com e
 - `src/server/catalog.ts`: leitura do catálogo para a loja. Ler daqui torna a página dinâmica, então o que o admin salva aparece na hora, sem novo build.
 - `src/server/admin-catalog.ts`: escrita do catálogo, com validação (zod).
 - `src/server/auth.ts`: login, sessão (cookie httpOnly; no banco só o SHA-256 do token) e `requireAdmin`/`requireAdminPage`.
+- `src/server/accounts.ts`: cadastro, confirmação do e-mail e nova senha.
 - `src/server/storage.ts`: fotos no S3 (URL pré-assinada) ou numa pasta local, servida por `/arquivos/...`.
 - `src/server/admin-orders.ts`: pedidos no painel (lista, detalhe, regras de status e cancelamento).
 - `src/server/shipping.ts` e `melhor-envio.ts`: cotação de frete.

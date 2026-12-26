@@ -9,7 +9,7 @@ import "./env";
 import readline from "node:readline";
 import { eq } from "drizzle-orm";
 import { createDatabase } from "../src/server/db/connect";
-import { usuarios } from "../src/server/db/schema";
+import { sessoes, tokensConta, usuarios } from "../src/server/db/schema";
 import { hashPassword, MIN_PASSWORD_LENGTH } from "../src/server/password";
 
 function askHidden(question: string): Promise<string> {
@@ -47,12 +47,19 @@ async function main() {
 
   const db = createDatabase(process.env.DATABASE_PATH ?? "./data/loja.db");
   const senhaHash = await hashPassword(senha);
+  // Quem tem acesso ao servidor responde pelo e-mail informado
+  const emailConfirmadoEm = new Date();
   const existing = db.select({ id: usuarios.id }).from(usuarios).where(eq(usuarios.email, email)).get();
   if (existing) {
-    db.update(usuarios).set({ nome, senhaHash, papel }).where(eq(usuarios.id, existing.id)).run();
+    db.transaction((tx) => {
+      tx.update(usuarios).set({ nome, senhaHash, papel, emailConfirmadoEm }).where(eq(usuarios.id, existing.id)).run();
+      // O cadastro é público: quem já estava logado nesta conta não pode virar admin junto
+      tx.delete(sessoes).where(eq(sessoes.usuarioId, existing.id)).run();
+      tx.delete(tokensConta).where(eq(tokensConta.usuarioId, existing.id)).run();
+    });
     console.log(`${email} atualizado (papel: ${papel}, senha nova).`);
   } else {
-    db.insert(usuarios).values({ email, nome, senhaHash, papel }).run();
+    db.insert(usuarios).values({ email, nome, senhaHash, papel, emailConfirmadoEm }).run();
     console.log(`Usuário ${email} criado (papel: ${papel}).`);
   }
 }
