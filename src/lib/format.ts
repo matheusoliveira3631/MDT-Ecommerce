@@ -99,6 +99,13 @@ export function formatDateTime(date: Date | string): string {
 }
 
 
+/** "Produção em 5 dias úteis"; sem prazo cadastrado, é combinado pelo WhatsApp. */
+export function productionLabel(dias: number | null): string {
+  if (dias == null) return "Prazo de produção combinado pelo WhatsApp";
+  if (dias === 0) return "Produção no mesmo dia";
+  return `Produção em ${dias} ${dias === 1 ? "dia útil" : "dias úteis"}`;
+}
+
 /** Valor do frete: "Grátis" para a retirada (0), o placeholder enquanto não há valor. */
 export function formatShipping(valor: number | null | undefined, placeholder = "R$ [valor]"): string {
   return valor === 0 ? "Grátis" : formatPrice(valor, placeholder);

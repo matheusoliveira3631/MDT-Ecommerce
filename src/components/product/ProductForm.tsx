@@ -13,11 +13,10 @@ import { ThemeChips } from "@/components/ui/ThemeChips";
 import { useToast } from "@/components/ui/ToastProvider";
 import { OTHER_THEME, type CartLine, type Personalizacao } from "@/lib/cart";
 import { quoteShippingAction, requestReferenceUploadAction } from "@/app/actions/loja";
-import { formatPrice } from "@/lib/format";
+import { formatPrice, productionLabel } from "@/lib/format";
 import { REFERENCE_ACCEPT } from "@/lib/uploads";
 import { whatsappHref } from "@/lib/whatsapp";
 import type { Product } from "@/lib/types";
-import { NotifyMeForm } from "./NotifyMeForm";
 import { ShippingCalculator } from "./ShippingCalculator";
 
 export interface ProductFormProps {
@@ -249,7 +248,12 @@ function ProductFormFields({
         )}
       </form>
 
-      {soldOut && <NotifyMeForm product={product} />}
+      {soldOut && (
+        <div className="flex flex-col gap-1 rounded-md bg-rose-50 px-[22px] py-5">
+          <strong className="font-heading text-[17px]">Esgotado no momento</strong>
+          <span className="text-body text-ink-muted">Fale com a gente pelo WhatsApp para saber quando volta.</span>
+        </div>
+      )}
 
       <a
         href={whatsappHref(whatsapp, `Olá! Tenho uma dúvida sobre o produto ${product.nome}.`)}
@@ -267,8 +271,8 @@ function ProductFormFields({
             <PencilIcon />
           </span>
           <span className="text-sm leading-normal">
-            <strong className="block text-body">Produção em {product.prazoProducaoDias ?? "[X]"} dias úteis</strong>
-            <span className="text-ink-muted">contados a partir da aprovação da arte</span>
+            <strong className="block text-body">{productionLabel(product.prazoProducaoDias)}</strong>
+            <span className="text-ink-muted">a partir da aprovação da arte</span>
           </span>
         </div>
         <ShippingCalculator onCalculate={(cep) => quoteShippingAction(cep, [{ slug: product.slug, quantidade }])} />

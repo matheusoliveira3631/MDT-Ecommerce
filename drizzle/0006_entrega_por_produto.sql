@@ -1,0 +1,1 @@
+ALTER TABLE `produtos` ADD `info_entrega` text DEFAULT '' NOT NULL;

@@ -69,7 +69,7 @@ function defaultCollections(): SeasonalCollection[] {
       ativa: true,
       destaque: "coleção de fim de ano",
       titulo: "Natal com mimos para presentear quem você ama",
-      texto: "Encomendas abertas até [data limite]. Garanta a produção a tempo da sua ceia.",
+      texto: "Encomende com antecedência e garanta a produção a tempo da sua ceia.",
       botao: "Conhecer a coleção",
       categoriaId: especiais?.id ?? null,
       fotoChave: null,

@@ -32,6 +32,7 @@ export default async function NewProductPage() {
             promoFimEm: null,
             pedidoMinimo: 1,
             prazoProducaoDias: null,
+            infoEntrega: "",
             estoque: 0,
             pesoGramas: null,
             alturaCm: null,

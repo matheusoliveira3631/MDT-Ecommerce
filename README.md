@@ -125,7 +125,7 @@ Lista com filtro por status, busca por número, nome ou e-mail e um contador de 
 
 ### Frete
 
-Sai sempre do CEP da loja (`CEP_ORIGEM`, 13732-000). Com `MELHOR_ENVIO_TOKEN` no `.env.production`, a cotação é real no Melhor Envio (Correios, Jadlog e outras), com o peso e as medidas de uma unidade embalada que você informa em cada produto no painel (vazio usa 200 g e 16 × 11 × 2 cm). A mesma cotação vale por 10 minutos, então a sacola, o checkout e o pedido mostram o mesmo valor. Para gerar o token: no Melhor Envio, Configurações → Permissões de acesso → Gerar novo token, marcando o cálculo de frete.
+Sai sempre do CEP da loja (`CEP_ORIGEM`, 13732-000). Com `MELHOR_ENVIO_TOKEN` no `.env.production`, a cotação é real no Melhor Envio (Correios PAC e SEDEX e Jadlog; `MELHOR_ENVIO_SERVICOS` troca a lista), com o peso e as medidas de uma unidade embalada que você informa em cada produto no painel (vazio usa 200 g e 16 × 11 × 2 cm). A mesma cotação vale por 10 minutos, então a sacola, o checkout e o pedido mostram o mesmo valor. Para gerar o token: no Melhor Envio, Configurações → Permissões de acesso → Gerar novo token, marcando o cálculo de frete.
 
 Para CEPs de Mococa e região (prefixos de `RETIRADA_CEPS`, padrão `137`), aparece também "Retirada em Mococa/SP", sem custo, combinada pelo WhatsApp. Ela entra por último, para nunca ser escolhida sem querer, e continua disponível se a transportadora estiver fora do ar.
 
@@ -145,9 +145,9 @@ Sem token, o frete vem de `FRETE_SIMULADO`. Nesse caso, o pedido só fecha com e
 - `src/app/api/produtos`: `GET /api/produtos?slugs=a,b`, dados públicos para sacola, checkout e favoritos (hook `useProducts`).
 - `src/app/globals.css`: tokens de design (`@theme`); `src/app/fonts.ts`: Dancing Script, Quicksand e Nunito, hospedadas em `src/app/fonts` (o build não baixa nada do Google).
 - `src/components`: `ui` (botões, campos, toast, gaveta), `layout`, `product`, `cart`, `checkout`, `favorites`, `admin`.
-- `src/data/mock.ts`: configuração da loja e integrações ainda simuladas. Valores entre colchetes (`[X]`, CNPJ, contatos) são placeholders.
+- `src/data/mock.ts`: configuração da loja (contatos, CNPJ, links de ajuda). Prazo de produção e informações de entrega são de cada produto, no cadastro.
 - `src/data/content.ts`: textos das páginas de ajuda e legais (as legais pedem revisão jurídica).
 
 ## Ainda simulado
 
-Frete sem `MELHOR_ENVIO_TOKEN` (`FRETE_SIMULADO`), gateway de pagamento (`src/server/payments.ts`: Pix e boleto com dados de exemplo; o formato do webhook precisa ser adaptado ao gateway escolhido), newsletter e "Avise-me". A sacola fica no `localStorage` e os dados do checkout no `sessionStorage`; o pedido em si fica no banco. Pedidos não pagos não expiram sozinhos (falta um agendamento que cancele os vencidos e devolva o estoque). Os dados do cartão devem entrar pelos campos seguros do gateway escolhido, nunca por um formulário da loja. Fotos enviadas no painel e descartadas antes de salvar, e referências de clientes que não fecharam o pedido, ficam no armazenamento (falta uma limpeza periódica).
+Frete sem `MELHOR_ENVIO_TOKEN` (`FRETE_SIMULADO`), gateway de pagamento (`src/server/payments.ts`: Pix e boleto com dados de exemplo; o formato do webhook precisa ser adaptado ao gateway escolhido). A sacola fica no `localStorage` e os dados do checkout no `sessionStorage`; o pedido em si fica no banco. Pedidos não pagos não expiram sozinhos (falta um agendamento que cancele os vencidos e devolva o estoque). Os dados do cartão devem entrar pelos campos seguros do gateway escolhido, nunca por um formulário da loja. Fotos enviadas no painel e descartadas antes de salvar, e referências de clientes que não fecharam o pedido, ficam no armazenamento (falta uma limpeza periódica).

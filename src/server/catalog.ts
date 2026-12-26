@@ -45,6 +45,7 @@ export function toProduct(row: ProdutoRow, categoria: CategoriaRow, fotos: Produ
     precoVaria: row.precoVaria,
     pedidoMinimo: row.pedidoMinimo,
     prazoProducaoDias: row.prazoProducaoDias,
+    infoEntrega: row.infoEntrega,
     temas: row.temas,
     cores: row.cores,
     aceitaReferencia: row.aceitaReferencia,

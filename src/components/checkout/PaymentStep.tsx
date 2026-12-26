@@ -16,8 +16,6 @@ import { useCheckout } from "./CheckoutProvider";
 import { CheckoutSummary } from "./CheckoutSummary";
 
 export interface PaymentStepProps {
-  parcelas: string;
-  descontoPix: string;
   /** Link da política de trocas para produtos personalizados. */
   trocasHref: string;
 }
@@ -36,7 +34,7 @@ function ReviewCard({ title, children }: { title: string; children: ReactNode })
   );
 }
 
-function Step({ parcelas, descontoPix, trocasHref, onPlacing }: PaymentStepProps & { onPlacing: (v: boolean) => void }) {
+function Step({ trocasHref, onPlacing }: PaymentStepProps & { onPlacing: (v: boolean) => void }) {
   const router = useRouter();
   const { lines, coupon, clearCart, tiers } = useCart();
   const catalog = useProducts(lines.map((l) => l.produtoSlug));
@@ -56,18 +54,18 @@ function Step({ parcelas, descontoPix, trocasHref, onPlacing }: PaymentStepProps
       value: "pix",
       detail: (
         <>
-          {descontoPix}% de desconto · {formatPrice(totals.totalPix, "R$ [total Pix]")}. O QR Code aparece na próxima
+          {formatPrice(totals.totalPix, "R$ [total Pix]")}. O QR Code aparece na próxima
           tela e a aprovação é imediata.
         </>
       ),
     },
     {
       value: "cartao",
-      detail: <>Em até {parcelas}x · {formatPrice(totals.total, "R$ [total]")}.</>,
+      detail: <>{formatPrice(totals.total, "R$ [total]")}.</>,
     },
     {
       value: "boleto",
-      detail: <>{formatPrice(totals.total, "R$ [total]")}. A arte começa depois da compensação, em até [X] dias úteis.</>,
+      detail: <>{formatPrice(totals.total, "R$ [total]")}. A arte começa depois da compensação.</>,
     },
   ];
 
@@ -211,7 +209,7 @@ function Step({ parcelas, descontoPix, trocasHref, onPlacing }: PaymentStepProps
           {loading ? "Finalizando pedido" : "Finalizar pedido"}
         </Button>
       </form>
-      <CheckoutSummary shipping={frete} parcelas={parcelas} />
+      <CheckoutSummary shipping={frete} />
     </div>
   );
 }

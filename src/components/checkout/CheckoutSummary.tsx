@@ -9,7 +9,7 @@ import { formatPrice, pluralItens } from "@/lib/format";
 import type { ShippingOption } from "@/lib/types";
 
 /** Resumo do checkout: itens em lista compacta + totais. Fixo à direita no desktop. */
-export function CheckoutSummary({ shipping, parcelas }: { shipping: ShippingOption | null; parcelas: string }) {
+export function CheckoutSummary({ shipping }: { shipping: ShippingOption | null }) {
   const { lines, coupon, tiers } = useCart();
   const catalog = useProducts(lines.map((l) => l.produtoSlug));
   const totals = orderTotals(lines, catalog.get, shipping, coupon, tiers);
@@ -47,7 +47,6 @@ export function CheckoutSummary({ shipping, parcelas }: { shipping: ShippingOpti
         discountLabel={totals.discountLabel}
         total={totals.total}
         pixTotal={totals.totalPix}
-        parcelas={parcelas}
       />
     </aside>
   );

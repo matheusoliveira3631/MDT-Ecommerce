@@ -125,10 +125,10 @@ export function ProductCard({ product, variant = "default", onFavorite, priority
         {price}
       </div>
       <Link
-        href={soldOut ? `${href}#avise-me` : href}
+        href={href}
         className={buttonClasses({ variant: "secondary", size: "sm", className: "self-start" })}
       >
-        {soldOut ? "Avise-me quando voltar" : "Personalizar"}
+        {soldOut ? "Ver produto" : "Personalizar"}
       </Link>
     </article>
   );

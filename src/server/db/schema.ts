@@ -41,6 +41,8 @@ export const produtos = sqliteTable(
     promoFimEm: integer("promo_fim_em", { mode: "timestamp_ms" }),
     pedidoMinimo: integer("pedido_minimo").notNull().default(1),
     prazoProducaoDias: integer("prazo_producao_dias"),
+    /** Texto do acordeão "Prazos, entrega e trocas" (retirada, embalagem, envio...). */
+    infoEntrega: text("info_entrega").notNull().default(""),
     temas: text("temas", { mode: "json" }).$type<string[]>().notNull().default(sql`'[]'`),
     cores: text("cores", { mode: "json" }).$type<ProductColor[]>().notNull().default(sql`'[]'`),
     aceitaReferencia: integer("aceita_referencia", { mode: "boolean" }).notNull().default(true),

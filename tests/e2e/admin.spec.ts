@@ -75,6 +75,8 @@ test("admin cadastra categoria e produto com fotos, e a loja mostra na hora", as
   await page.getByLabel("Preço no Pix (R$)").fill("13,00");
   await page.getByLabel("Pedido mínimo").fill("10");
   await page.getByLabel("Estoque").fill("5");
+  await page.getByLabel("Produção (dias úteis)").fill("7");
+  await page.getByLabel("Informações de entrega (opcional)").fill("Vai desmontada, com instruções de montagem.");
   // Temas viram tags: botão "+" ou Enter; repetido é recusado; o × remove
   const temas = page.getByRole("list", { name: "Temas adicionados" });
   await page.getByLabel("Temas", { exact: true }).fill("Arraiá");
@@ -129,6 +131,11 @@ test("admin cadastra categoria e produto com fotos, e a loja mostra na hora", as
   await expect(page.getByText("Pedido mínimo: 10 unidades")).toBeVisible();
   await expect(page.getByText("R$ 11,90")).toBeVisible();
   await expect(page.getByRole("button", { name: /Ver foto/ })).toHaveCount(2);
+  // Prazo e entrega são de cada produto, no acordeão
+  const entrega = page.locator("details", { hasText: "Prazos, entrega e trocas" });
+  await entrega.locator("summary").click();
+  await expect(entrega.getByText("Produção em 7 dias úteis, a partir da aprovação da arte.")).toBeVisible();
+  await expect(entrega.getByText("Vai desmontada, com instruções de montagem.")).toBeVisible();
   await expect(page.getByRole("img", { name: "Bandeirinha lilás" })).toBeVisible();
   await page.getByRole("button", { name: "Ver foto 2" }).click();
   await expect(page.getByRole("img", { name: "Bandeirinha rosa" })).toBeVisible();

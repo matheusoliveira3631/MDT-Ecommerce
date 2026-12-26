@@ -33,6 +33,9 @@ export interface MelhorEnvioConfig {
   fetch?: typeof fetch;
 }
 
+/** Correios PAC (1) e SEDEX (2), Jadlog .Package (3) e .Com (4). MELHOR_ENVIO_SERVICOS troca a lista. */
+export const SERVICOS_PADRAO = "1,2,3,4";
+
 export class ShippingUnavailableError extends Error {}
 
 interface ApiService {

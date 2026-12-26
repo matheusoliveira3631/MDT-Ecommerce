@@ -2,11 +2,9 @@ import { CategoryList } from "@/components/category/CategoryTile";
 import { Benefits } from "@/components/home/Benefits";
 import { Hero } from "@/components/home/Hero";
 import { InstagramFeed } from "@/components/home/InstagramFeed";
-import { Newsletter } from "@/components/home/Newsletter";
 import { SeasonalBanner } from "@/components/home/SeasonalBanner";
 import { SectionHeading } from "@/components/home/SectionHeading";
 import { StepsSection } from "@/components/home/StepsSection";
-import { AnnouncementBar } from "@/components/layout/AnnouncementBar";
 import { Footer } from "@/components/layout/Footer";
 import { Header } from "@/components/layout/Header";
 import { ProductGrid } from "@/components/product/ProductGrid";
@@ -26,12 +24,11 @@ export default async function Home() {
   const colecoes = activeSeasonalCollections();
   return (
     <>
-      <AnnouncementBar message={store.avisoBarra} />
       <Header categories={categories} />
 
       <main>
         <Hero image={hero.src} alt={hero.alt} productsHref={productsHref(featuredProducts.length > 0)} />
-        <Benefits parcelas={store.parcelas} />
+        <Benefits />
 
         <section aria-labelledby="categorias-title" className="container-page pt-section-sm pb-6 md:pt-section">
           <SectionHeading
@@ -63,7 +60,6 @@ export default async function Home() {
           <SeasonalBanner key={i} banner={colecao} id={`sazonal-title-${i}`} />
         ))}
         <InstagramFeed handle={store.instagram} posts={instagramPosts} />
-        <Newsletter />
       </main>
 
       <Footer store={store} categories={categories} helpLinks={helpLinks} />

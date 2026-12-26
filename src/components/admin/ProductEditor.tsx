@@ -30,6 +30,7 @@ export interface ProductEditorInitial {
   promoFimEm: Date | null;
   pedidoMinimo: number;
   prazoProducaoDias: number | null;
+  infoEntrega: string;
   estoque: number;
   pesoGramas: number | null;
   alturaCm: number | null;
@@ -53,7 +54,7 @@ const EDITABLE_BADGES: Array<{ tipo: "customizable" | "bestseller" | "new"; labe
 /** Ordem dos campos na tela: o foco vai para o primeiro com erro. */
 const FIELD_ORDER = [
   "nome", "categoriaId", "resumo", "descricao", "medidas", "precoBaseCentavos", "precoPixCentavos", "precoPromoCentavos", "promoInicio", "promoFim",
-  "pedidoMinimo", "prazoProducaoDias", "estoque", "pesoGramas", "alturaCm", "larguraCm", "comprimentoCm", "temas", "cores", "selos", "fotos",
+  "pedidoMinimo", "estoque", "prazoProducaoDias", "infoEntrega", "pesoGramas", "alturaCm", "larguraCm", "comprimentoCm", "temas", "cores", "selos", "fotos",
 ];
 
 const toInt = (value: string): number | null => (value.trim() === "" ? null : Number(value));
@@ -92,6 +93,7 @@ export function ProductEditor({
   const [promoFim, setPromoFim] = useState(toYmdBR(initial.promoFimEm));
   const [pedidoMinimo, setPedidoMinimo] = useState(String(initial.pedidoMinimo));
   const [prazo, setPrazo] = useState(initial.prazoProducaoDias == null ? "" : String(initial.prazoProducaoDias));
+  const [infoEntrega, setInfoEntrega] = useState(initial.infoEntrega);
   const [estoque, setEstoque] = useState(String(initial.estoque));
   const numberText = (n: number | null) => (n == null ? "" : String(n));
   const [peso, setPeso] = useState(numberText(initial.pesoGramas));
@@ -154,6 +156,7 @@ export function ProductEditor({
       promoFim,
       pedidoMinimo: toInt(pedidoMinimo) ?? 1,
       prazoProducaoDias: toInt(prazo),
+      infoEntrega,
       estoque: toInt(estoque) ?? 0,
       pesoGramas: toInt(peso),
       alturaCm: toInt(altura),
@@ -258,16 +261,34 @@ export function ProductEditor({
           </div>
         </div>
         <Checkbox label="Mostrar “a partir de”" hint="Quando o preço muda com a quantidade ou as opções." checked={precoVaria} onChange={setPrecoVaria} />
-        <div className="grid gap-4 sm:grid-cols-3">
+        <div className="grid gap-4 sm:grid-cols-2">
           <div data-field="pedidoMinimo">
             <TextField label="Pedido mínimo" type="number" min={1} inputMode="numeric" value={pedidoMinimo} onChange={(e) => setPedidoMinimo(e.target.value)} error={errors.pedidoMinimo} />
-          </div>
-          <div data-field="prazoProducaoDias">
-            <TextField label="Produção (dias úteis)" type="number" min={0} inputMode="numeric" value={prazo} onChange={(e) => setPrazo(e.target.value)} error={errors.prazoProducaoDias} />
           </div>
           <div data-field="estoque">
             <TextField label="Estoque" hint="0 = esgotado" type="number" min={0} inputMode="numeric" value={estoque} onChange={(e) => setEstoque(e.target.value)} error={errors.estoque} />
           </div>
+        </div>
+      </FormSection>
+
+      <FormSection
+        title="Produção e entrega"
+        description="Aparecem no acordeão “Prazos, entrega e trocas” da página do produto. Sem prazo, a loja diz que ele é combinado pelo WhatsApp."
+      >
+        <div data-field="prazoProducaoDias" className="sm:max-w-60">
+          <TextField label="Produção (dias úteis)" hint="Conta a partir da aprovação da arte." type="number" min={0} inputMode="numeric" value={prazo} onChange={(e) => setPrazo(e.target.value)} error={errors.prazoProducaoDias} />
+        </div>
+        <div data-field="infoEntrega">
+          <TextArea
+            label="Informações de entrega (opcional)"
+            hint="Ex.: vai desmontada, com instruções de montagem."
+            rows={3}
+            maxLength={1000}
+            counterFrom={800}
+            value={infoEntrega}
+            onChange={(e) => setInfoEntrega(e.target.value)}
+            error={errors.infoEntrega}
+          />
         </div>
       </FormSection>
 

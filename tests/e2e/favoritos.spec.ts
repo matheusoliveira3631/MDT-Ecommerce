@@ -20,13 +20,11 @@ test("favoritar mostra o toast, guarda e lista em /favoritos", async ({ page }) 
   await expect(page.getByText("Nenhum favorito ainda")).toBeVisible();
 });
 
-test("produto esgotado: avise-me valida o e-mail e confirma", async ({ page }) => {
+test("produto esgotado: o card leva ao produto, sem compra e com o WhatsApp", async ({ page }) => {
   await page.goto("/busca?q=tubete");
-  await page.getByRole("link", { name: "Avise-me quando voltar" }).click();
-  await expect(page).toHaveURL(/#avise-me$/);
-  await page.getByRole("button", { name: "Avise-me quando voltar" }).click();
-  await expect(page.getByText("Informe um e-mail válido")).toBeVisible();
-  await page.getByLabel("Seu e-mail").fill("ana@email.com");
-  await page.getByRole("button", { name: "Avise-me quando voltar" }).click();
-  await expect(page.getByText("Pronto! Vamos avisar em ana@email.com quando voltar.")).toBeVisible();
+  await page.locator("main article").getByRole("link", { name: "Ver produto" }).click();
+  await expect(page).toHaveURL(/\/produto\/lembrancinha-tubete$/);
+  await expect(page.getByText("Esgotado no momento")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Adicionar à sacola" })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "Tirar dúvidas no WhatsApp" })).toBeVisible();
 });
