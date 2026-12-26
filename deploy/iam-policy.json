@@ -20,11 +20,11 @@
       "Resource": "arn:aws:s3:::SEU-BUCKET/backups/*"
     },
     {
-      "Sid": "ListarBackups",
+      "Sid": "ListarBackupsEArquivos",
       "Effect": "Allow",
       "Action": "s3:ListBucket",
       "Resource": "arn:aws:s3:::SEU-BUCKET",
-      "Condition": { "StringLike": { "s3:prefix": ["backups/*"] } }
+      "Condition": { "StringLike": { "s3:prefix": ["backups/*", "produtos/*", "categorias/*", "loja/*", "referencias/*"] } }
     }
   ]
 }

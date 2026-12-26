@@ -12,6 +12,7 @@ import { pedidoHistorico, pedidoItens, pedidos, produtos, type PedidoRow } from 
 import { checkCoupon } from "./coupons";
 import { safeNotify, type NotifyOrder } from "./order-emails";
 import { activeCartTiers } from "./promotions";
+import { paymentDeadline } from "./payment-deadline";
 import { isManualCharge, type Charge, type ChargeRequest } from "./payments";
 import type { ShippingItem, ShippingQuote } from "./shipping";
 
@@ -203,6 +204,7 @@ export async function createOrder(db: Database, raw: unknown, deps: OrderDeps): 
           subtotalCentavos: totals.subtotal!,
           totalCentavos: totals.total!,
           pagamentoMetodo: input.pagamento,
+          pagamentoExpiraEm: paymentDeadline(input.pagamento, new Date()),
         })
         .returning({ id: pedidos.id })
         .get().id;
@@ -247,6 +249,8 @@ export async function createOrder(db: Database, raw: unknown, deps: OrderDeps): 
           pagamentoId: charge.id,
           pagamentoInstrucoes: charge.instrucoes,
           pagamentoStatus: charge.status,
+          // Sem vencimento informado, fica o prazo gravado na criação
+          ...(charge.expiraEm !== undefined && { pagamentoExpiraEm: charge.expiraEm }),
           status: charge.status === "aprovado" ? "aguardando_arte" : "aguardando_pagamento",
           atualizadoEm: new Date(),
         })
@@ -276,16 +280,22 @@ export async function createOrder(db: Database, raw: unknown, deps: OrderDeps): 
 
 /**
  * Cancela (uma vez) e devolve o estoque reservado. Devolve `false` se o pedido
- * já estava cancelado.
+ * já estava cancelado ou, com `sePendente`, se o pagamento já teve resposta.
  */
 export function cancelOrder(
   db: Database,
   pedidoId: number,
-  { pagamentoStatus, autor, nota }: { pagamentoStatus?: "recusado" | "expirado" | "estornado"; autor: string; nota?: string },
+  {
+    pagamentoStatus,
+    autor,
+    nota,
+    sePendente = false,
+  }: { pagamentoStatus?: "recusado" | "expirado" | "estornado"; autor: string; nota?: string; sePendente?: boolean },
 ): boolean {
   return db.transaction((tx) => {
     const pedido = tx.select().from(pedidos).where(eq(pedidos.id, pedidoId)).get();
     if (!pedido || pedido.estoqueDevolvido || pedido.status === "cancelado") return false;
+    if (sePendente && pedido.pagamentoStatus !== "pendente") return false;
     const itens = tx.select().from(pedidoItens).where(eq(pedidoItens.pedidoId, pedidoId)).all();
     for (const item of itens) {
       if (item.produtoId == null) continue;

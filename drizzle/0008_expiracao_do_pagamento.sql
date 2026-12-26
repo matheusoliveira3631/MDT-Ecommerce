@@ -1,0 +1,1 @@
+ALTER TABLE `pedidos` ADD `pagamento_expira_em` integer;

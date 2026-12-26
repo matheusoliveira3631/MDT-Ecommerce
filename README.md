@@ -71,7 +71,24 @@ Instale o Litestream (pacote `.deb` em https://litestream.io/install/), copie `d
 
 Para restaurar num servidor novo, antes de subir o app: `litestream restore -config /etc/litestream.yml /srv/mimos/data/loja.db`.
 
-### 4. Atualizações
+### 4. Tarefas agendadas
+
+Dois timers do systemd, em `deploy/`:
+
+- **`mimos-expirar-pedidos`**, de hora em hora: cancela os pedidos que passaram do prazo sem pagamento e devolve o estoque (`npm run pedidos:expirar`; com `-- --simular`, só mostra quais seriam).
+- **`mimos-limpar-arquivos`**, aos domingos às 4h: lista as fotos do S3 que nada na loja usa mais (`npm run s3:limpar`). Só apaga com `LIMPEZA_OPCOES=--apagar` no `.env.production` ou, à mão, com `npm run s3:limpar -- --apagar`. Não tem volta: confira a lista antes. Precisa da regra "ListarBackupsEArquivos" de `deploy/iam-policy.json` no papel da instância.
+
+```bash
+sudo cp deploy/mimos-*.service deploy/mimos-*.timer /etc/systemd/system/
+sudo systemctl daemon-reload
+sudo systemctl enable --now mimos-expirar-pedidos.timer mimos-limpar-arquivos.timer
+systemctl list-timers 'mimos-*'                   # próxima execução de cada um
+journalctl -u mimos-limpar-arquivos -n 100        # a lista da última limpeza
+```
+
+O deploy não copia esses arquivos: se mudarem no repositório, repita os comandos.
+
+### 5. Atualizações
 
 Automáticas: cada push na `main` roda o workflow `.github/workflows/deploy.yml`, que confere tipos e lint, entra no servidor por SSH, atualiza o código, gera o build, reinicia a loja e confere se ela respondeu. Usa os segredos `EC2_HOST`, `EC2_USER` e `EC2_PRIVATE_KEY` do environment `EC2` (Settings → Environments). Também dá para rodar à mão em Actions → Deploy → Run workflow.
 
@@ -112,6 +129,14 @@ Para ligar (primeiro no sandbox, https://sandbox.asaas.com), no servidor, em `/s
 4. `sudo systemctl restart mimos` e `npm run asaas:testar`, que confere a chave, a chave Pix e o webhook sem criar cobrança.
 
 No sandbox, a página do pedido avisa que a cobrança é de teste, e o pagamento é simulado pelo painel do Asaas. Para cobrar de verdade, troque a chave, `ASAAS_AMBIENTE=producao` e o webhook da conta de produção.
+
+### Prazo para pagar
+
+Pix e cartão, 24 horas; boleto, até o fim do terceiro dia (`src/server/payment-deadline.ts`). O vencimento fica no pedido (`pagamento_expira_em`), e o timer só cancela depois de uma folga para a confirmação chegar: 1 hora no Pix e no cartão, 3 dias úteis no boleto. Antes de cancelar, a cobrança é encerrada no Asaas; se ela já tiver sido paga, o pedido é confirmado, e se o Asaas não responder, fica para a próxima rodada. Pedido sem vencimento não expira sozinho: é o caso dos feitos sem `ASAAS_API_KEY`.
+
+### Fotos sem uso
+
+A limpeza (`src/server/orphan-files.ts`) compara o armazenamento com o banco. Conta como sem uso a foto do painel com mais de 7 dias que nenhum produto, categoria ou ajuste da loja cita, e a referência de cliente com mais de 30 dias que não está em nenhum pedido (a sacola fica no navegador e pode virar pedido semanas depois). Arquivos fora do formato das chaves da loja, como os backups, nunca entram.
 
 ### E-mails
 
@@ -188,4 +213,4 @@ Sem token, o frete vem de `FRETE_SIMULADO`. Nesse caso, o pedido só fecha com e
 
 ## Ainda simulado
 
-Frete sem `MELHOR_ENVIO_TOKEN` (`FRETE_SIMULADO`). A sacola fica no `localStorage` e os dados do checkout no `sessionStorage`; o pedido em si fica no banco. Pedidos não pagos não expiram sozinhos (falta um agendamento que cancele os vencidos e devolva o estoque). Fotos enviadas no painel e descartadas antes de salvar, e referências de clientes que não fecharam o pedido, ficam no armazenamento (falta uma limpeza periódica).
+Frete sem `MELHOR_ENVIO_TOKEN` (`FRETE_SIMULADO`). A sacola fica no `localStorage` e os dados do checkout no `sessionStorage`; o pedido em si fica no banco.

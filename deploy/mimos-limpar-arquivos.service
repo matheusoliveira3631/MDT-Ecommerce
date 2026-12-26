@@ -1,0 +1,18 @@
+# /etc/systemd/system/mimos-limpar-arquivos.service
+# Lista as fotos sem uso no S3. Só apaga com LIMPEZA_OPCOES=--apagar no .env.production.
+[Unit]
+Description=Mimos da Tati: fotos sem uso
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=ubuntu
+WorkingDirectory=/srv/mimos
+EnvironmentFile=/srv/mimos/.env.production
+ExecStart=/usr/bin/npm run --silent s3:limpar -- $LIMPEZA_OPCOES
+TimeoutStartSec=10min
+# Só escreve no próprio diretório de dados
+NoNewPrivileges=true
+ProtectSystem=full
+ReadWritePaths=/srv/mimos/data

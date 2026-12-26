@@ -194,6 +194,8 @@ export const pedidos = sqliteTable(
     pagamentoId: text("pagamento_id").unique(),
     /** Dados para pagar (Pix copia e cola, linha do boleto...), vindos do gateway. */
     pagamentoInstrucoes: text("pagamento_instrucoes", { mode: "json" }).$type<Record<string, string>>(),
+    /** Até quando a cliente pode pagar. Vazio = não expira sozinho (pagamento combinado fora do gateway). */
+    pagamentoExpiraEm: integer("pagamento_expira_em", { mode: "timestamp_ms" }),
     /** Código de rastreio dos Correios, preenchido no painel ao despachar. */
     codigoRastreio: text("codigo_rastreio"),
     /** O estoque já foi devolvido (pedido cancelado): evita devolver duas vezes. */

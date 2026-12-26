@@ -1,0 +1,18 @@
+# /etc/systemd/system/mimos-expirar-pedidos.service
+# Cancela os pedidos não pagos no prazo e devolve o estoque. Chamado pelo timer de mesmo nome.
+[Unit]
+Description=Mimos da Tati: expirar pedidos não pagos
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=ubuntu
+WorkingDirectory=/srv/mimos
+EnvironmentFile=/srv/mimos/.env.production
+ExecStart=/usr/bin/npm run --silent pedidos:expirar
+TimeoutStartSec=10min
+# Só escreve no próprio diretório de dados
+NoNewPrivileges=true
+ProtectSystem=full
+ReadWritePaths=/srv/mimos/data
