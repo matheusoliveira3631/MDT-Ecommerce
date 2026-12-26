@@ -1,4 +1,4 @@
-import { createHmac } from "node:crypto";
+import { createHmac, randomUUID } from "node:crypto";
 import fs from "node:fs";
 import Database from "better-sqlite3";
 import { expect, type APIRequestContext, type Page } from "@playwright/test";
@@ -23,9 +23,9 @@ export async function addToCart(page: Page, nome: string) {
   }
 }
 
-export async function fillIdentification(page: Page) {
+export async function fillIdentification(page: Page, email = "maria@email.com") {
   await page.getByLabel("Nome completo").fill("Maria Souza");
-  await page.getByLabel("E-mail").fill("maria@email.com");
+  await page.getByLabel("E-mail").fill(email);
   await page.getByLabel("CPF").fill("52998224725");
   await page.getByLabel("WhatsApp").fill("35999998888");
   await page.getByLabel("CEP").fill("37200000");
@@ -79,11 +79,11 @@ export async function asNewVisitor(page: Page) {
 }
 
 /** Cliente fecha um pedido no Pix; devolve o número e a URL da confirmação. */
-export async function placeOrder(page: Page, nome: string) {
+export async function placeOrder(page: Page, nome: string, email?: string) {
   await asNewVisitor(page);
   await addToCart(page, nome);
   await page.goto("/checkout/identificacao");
-  await fillIdentification(page);
+  await fillIdentification(page, email);
   await page.getByRole("button", { name: "Continuar para o pagamento" }).click();
   await expect(page).toHaveURL(/\/checkout\/pagamento$/);
   await page.getByText("Pix", { exact: true }).click();
@@ -102,15 +102,34 @@ export interface ReceivedEmail {
   html: string;
 }
 
-/** Espera o e-mail do pedido com este assunto chegar ao SMTP de teste; exige que seja um só. */
-export async function emailWithSubject(assunto: string): Promise<ReceivedEmail> {
+/** Espera o e-mail com este assunto (e destinatária) chegar ao SMTP de teste; exige que seja um só. */
+export async function emailWithSubject(assunto: string, para?: string): Promise<ReceivedEmail> {
   let found: ReceivedEmail[] = [];
   await expect(() => {
     const files = fs.existsSync(TEST_EMAILS) ? fs.readdirSync(TEST_EMAILS).filter((f) => f.endsWith(".json")) : [];
     found = files
       .map((f) => JSON.parse(fs.readFileSync(`${TEST_EMAILS}/${f}`, "utf8")) as ReceivedEmail)
-      .filter((e) => e.assunto === assunto);
+      .filter((e) => e.assunto === assunto && (!para || e.para.includes(para)));
     expect(found).toHaveLength(1);
   }).toPass({ timeout: 10_000 });
   return found[0];
+}
+
+export const SENHA = "senha-da-maria-1";
+export const novoEmail = () => `maria-${randomUUID().slice(0, 8)}@teste.com`;
+
+export async function criarConta(page: Page, email: string) {
+  await page.goto("/criar-conta");
+  await page.getByLabel("Nome completo").fill("Maria Souza");
+  await page.getByLabel("E-mail").fill(email);
+  await page.getByLabel("Senha").fill(SENHA);
+  await page.getByRole("button", { name: "Criar conta" }).click();
+}
+
+/** Caminho do link do e-mail (o endereço da loja nos testes não é o do servidor de testes). */
+export async function linkDoEmail(assunto: string, para: string, pagina: string) {
+  const { texto } = await emailWithSubject(assunto, para);
+  const link = texto.match(new RegExp(`https?://\\S+(${pagina}\\?token=[\\w-]+)`));
+  expect(link, texto).not.toBeNull();
+  return link![1];
 }

@@ -245,3 +245,20 @@ export function passwordResetEmail({ nome, url, validadeMinutos }: { nome: strin
     motivo: "Você recebeu este e-mail porque alguém pediu a troca de senha desta conta.",
   });
 }
+
+/** Link de uso único que prova que o e-mail da conta é de quem se cadastrou. */
+export function confirmAccountEmail({ nome, url, validadeHoras }: { nome: string; url: string; validadeHoras: number }): EmailContent {
+  return render({
+    subject: "Confirme o seu e-mail",
+    resumo: "Falta só confirmar que este e-mail é seu.",
+    titulo: "Confirme o seu e-mail",
+    paragrafos: [
+      `${greeting(nome)} Uma conta na ${store.nome} foi criada com este e-mail.`,
+      "Confirme que ele é seu para ver na conta também os pedidos que você fez sem entrar.",
+      `O link abaixo vale por ${validadeHoras} horas e só pode ser usado uma vez.`,
+    ],
+    botao: { texto: "Confirmar meu e-mail", url },
+    depois: "Se não foi você que criou a conta, ignore este e-mail e não confirme.",
+    motivo: "Você recebeu este e-mail porque ele foi usado para criar uma conta na loja.",
+  });
+}

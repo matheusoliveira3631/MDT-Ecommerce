@@ -2,33 +2,27 @@
 
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
+import { safeRedirect } from "@/lib/redirect";
 import { checkCredentials, endSession, startSession } from "@/server/auth";
-import { rateLimit, resetRateLimit } from "@/server/rate-limit";
+import { clientIp, limitMessage, resetRateLimit } from "@/server/rate-limit";
 
 export interface LoginState {
   error?: string;
   email?: string;
 }
 
-/** Só caminhos internos: evita redirecionar para outro site depois do login. */
-function safeRedirect(target: FormDataEntryValue | null): string {
-  const value = typeof target === "string" ? target : "";
-  return value.startsWith("/") && !value.startsWith("//") && !value.startsWith("/\\") ? value : "/conta";
-}
+const JANELA = 15 * 60 * 1000;
 
 export async function login(_prev: LoginState, formData: FormData): Promise<LoginState> {
   const email = String(formData.get("email") ?? "").trim().toLowerCase();
   const senha = String(formData.get("senha") ?? "");
   if (!email || !senha) return { error: "Informe e-mail e senha.", email };
 
-  const ip = (await headers()).get("x-forwarded-for")?.split(",")[0]?.trim() ?? "local";
+  const ip = clientIp(await headers());
   const key = `login:${ip}:${email}`;
-  // 5 tentativas a cada 15 minutos por IP + e-mail
-  const limit = rateLimit(key, 5, 15 * 60 * 1000);
-  if (!limit.ok) {
-    const minutes = Math.ceil(limit.retryAfterMs / 60000);
-    return { error: `Muitas tentativas. Tente de novo em ${minutes} min.`, email };
-  }
+  // A cada 15 minutos: 5 tentativas por IP + e-mail e 50 por IP, para não testarem uma lista de contas
+  const blocked = limitMessage([key, 5, JANELA], [`login:${ip}`, 50, JANELA]);
+  if (blocked) return { error: blocked, email };
 
   const user = await checkCredentials(email, senha);
   if (!user) return { error: "E-mail ou senha incorretos.", email };

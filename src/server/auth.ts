@@ -1,9 +1,10 @@
 import "server-only";
-import { createHash, randomBytes } from "node:crypto";
+import { randomBytes } from "node:crypto";
 import { and, eq, gt, lt } from "drizzle-orm";
 import { cookies } from "next/headers";
 import { notFound, redirect } from "next/navigation";
 import { cache } from "react";
+import { sha256 } from "./accounts";
 import { db } from "./db";
 import { sessoes, usuarios } from "./db/schema";
 import { hashPassword, verifyPassword } from "./password";
@@ -16,9 +17,8 @@ export interface SessionUser {
   nome: string;
   email: string;
   papel: "cliente" | "admin";
+  emailConfirmado: boolean;
 }
-
-const sha256 = (value: string) => createHash("sha256").update(value).digest("hex");
 
 /** Hash fixo para comparar quando o e-mail não existe: a resposta leva o mesmo tempo. */
 let dummyHash: Promise<string> | null = null;
@@ -32,7 +32,7 @@ export async function checkCredentials(email: string, senha: string): Promise<Se
     return null;
   }
   if (!(await verifyPassword(user.senhaHash, senha))) return null;
-  return { id: user.id, nome: user.nome, email: user.email, papel: user.papel };
+  return { id: user.id, nome: user.nome, email: user.email, papel: user.papel, emailConfirmado: user.emailConfirmadoEm != null };
 }
 
 /** Cria a sessão e grava o cookie (só em Server Actions e Route Handlers). */
@@ -65,12 +65,20 @@ export const getCurrentUser = cache(async (): Promise<SessionUser | null> => {
   const token = (await cookies()).get(SESSION_COOKIE)?.value;
   if (!token) return null;
   const row = db
-    .select({ id: usuarios.id, nome: usuarios.nome, email: usuarios.email, papel: usuarios.papel })
+    .select({
+      id: usuarios.id,
+      nome: usuarios.nome,
+      email: usuarios.email,
+      papel: usuarios.papel,
+      emailConfirmadoEm: usuarios.emailConfirmadoEm,
+    })
     .from(sessoes)
     .innerJoin(usuarios, eq(sessoes.usuarioId, usuarios.id))
     .where(and(eq(sessoes.id, sha256(token)), gt(sessoes.expiraEm, new Date())))
     .get();
-  return row ?? null;
+  if (!row) return null;
+  const { emailConfirmadoEm, ...user } = row;
+  return { ...user, emailConfirmado: emailConfirmadoEm != null };
 });
 
 /**

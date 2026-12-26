@@ -1,5 +1,5 @@
 import { randomBytes, timingSafeEqual } from "node:crypto";
-import { and, desc, eq, gte, inArray, sql } from "drizzle-orm";
+import { and, desc, eq, gte, inArray, isNull, or, sql } from "drizzle-orm";
 import { z } from "zod";
 import { discountLabel, OTHER_THEME } from "@/lib/cart";
 import type { OrderView } from "@/lib/checkout";
@@ -385,8 +385,14 @@ export function getOrderForCustomer(db: Database, numero: string, token: string)
   };
 }
 
-/** Pedidos de uma cliente logada, do mais novo ao mais antigo (para a página da conta). */
-export function listOrdersOfUser(db: Database, usuarioId: number) {
+/**
+ * Pedidos de uma cliente logada, do mais novo ao mais antigo (para a página da
+ * conta). Os feitos sem login com o mesmo e-mail só entram com o e-mail
+ * confirmado: senão, bastaria criar uma conta com o e-mail de outra pessoa.
+ */
+export function listOrdersOfUser(db: Database, user: { id: number; email: string; emailConfirmado: boolean }) {
+  const daConta = eq(pedidos.usuarioId, user.id);
+  const semLogin = and(isNull(pedidos.usuarioId), eq(pedidos.clienteEmail, user.email));
   return db
     .select({
       numero: pedidos.numero,
@@ -396,7 +402,7 @@ export function listOrdersOfUser(db: Database, usuarioId: number) {
       criadoEm: pedidos.criadoEm,
     })
     .from(pedidos)
-    .where(eq(pedidos.usuarioId, usuarioId))
+    .where(user.emailConfirmado ? or(daConta, semLogin) : daConta)
     .orderBy(desc(pedidos.id))
     .limit(50)
     .all();

@@ -165,14 +165,15 @@ export function legalPages(store: StoreConfig): ContentPage[] {
           titulo: "Dados que coletamos",
           paragrafos: [
             "Para fechar e entregar o pedido: nome, e-mail, CPF, WhatsApp e endereço.",
+            "Se você criar uma conta: nome, e-mail e senha. A senha é guardada embaralhada (hash), e nem a loja consegue lê-la. A conta é opcional: dá para comprar sem ela.",
             "Para produzir a arte: a personalização que você informa (tema, nome, idade ou ocasião, cores e observações) e as imagens de referência que você enviar. Se a arte levar o nome ou a idade de uma criança, usamos esses dados só para produzir a peça; quem informa deve ser o responsável por ela ou ter a autorização dele.",
-            "Para a segurança do site: o endereço IP, usado por um tempo curto para limitar tentativas em excesso, como pedidos ou envios de imagem repetidos.",
+            "Para a segurança do site: o endereço IP, usado por um tempo curto para limitar tentativas em excesso, como de entrar na conta, pedidos ou envios de imagem repetidos.",
           ],
         },
         {
           titulo: "Para que usamos e com qual base legal",
           paragrafos: [
-            "Execução do contrato (art. 7º, V, da LGPD): processar o pagamento, enviar a arte para aprovação, produzir, entregar, dar suporte e fazer trocas e estornos.",
+            "Execução do contrato (art. 7º, V, da LGPD): manter a sua conta, processar o pagamento, enviar a arte para aprovação, produzir, entregar, dar suporte e fazer trocas e estornos.",
             "Obrigação legal (art. 7º, II): emitir nota fiscal e guardar os registros que a legislação exige.",
             "Legítimo interesse (art. 7º, IX): evitar fraudes e manter o site seguro.",
             "Não vendemos os seus dados e não os usamos para enviar propaganda.",
@@ -181,7 +182,7 @@ export function legalPages(store: StoreConfig): ContentPage[] {
         {
           titulo: "Com quem compartilhamos",
           paragrafos: [
-            "Só com quem participa do pedido, e só o necessário: a processadora de pagamentos, para cobrar e estornar; o Melhor Envio, os Correios e as transportadoras, para calcular o frete e entregar; o Gmail, do Google, por onde trocamos e-mails com você sobre o pedido (nome, número, itens, valores e rastreio); e o WhatsApp, por onde enviamos a arte e falamos com você.",
+            "Só com quem participa do pedido, e só o necessário: a processadora de pagamentos, para cobrar e estornar; o Melhor Envio, os Correios e as transportadoras, para calcular o frete e entregar; o Gmail, do Google, por onde trocamos e-mails com você sobre o pedido (nome, número, itens, valores e rastreio) e sobre a sua conta (confirmação do e-mail e nova senha); e o WhatsApp, por onde enviamos a arte e falamos com você.",
             "O site, o banco de dados e as imagens ficam em servidores da Amazon Web Services (AWS) na Suécia, então os seus dados são armazenados fora do Brasil. Também podemos compartilhar dados com autoridades, quando a lei obrigar.",
           ],
         },
@@ -189,6 +190,7 @@ export function legalPages(store: StoreConfig): ContentPage[] {
           titulo: "Por quanto tempo guardamos",
           paragrafos: [
             "Guardamos os dados do pedido enquanto forem necessários para atender você e pelos prazos que a legislação fiscal e de defesa do consumidor exige. Depois disso, eles são excluídos ou anonimizados.",
+            "Guardamos a conta enquanto você quiser usá-la. Para excluir, é só pedir pelo e-mail abaixo; os pedidos já feitos seguem os prazos acima.",
             "Você pode pedir a exclusão das imagens de referência a qualquer momento depois da entrega.",
           ],
         },
