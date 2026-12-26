@@ -1,9 +1,12 @@
-# /etc/litestream.yml — credenciais vêm do papel IAM da instância
+# /etc/litestream.yml (Litestream 0.5+). As credenciais vêm do papel IAM da instância.
+snapshot:
+  interval: 24h # uma cópia completa por dia
+  retention: 720h # guarda 30 dias de histórico
+
 dbs:
   - path: /srv/mimos/data/loja.db
-    replicas:
-      - type: s3
-        bucket: SEU-BUCKET
-        path: backups/loja.db
-        region: sa-east-1
-        retention: 720h # guarda 30 dias de histórico
+    replica:
+      type: s3
+      bucket: SEU-BUCKET
+      path: backups/loja.db
+      region: sa-east-1
